@@ -103,7 +103,7 @@ export function Logo({ className = 'w-64' }: { className?: string }) {
     return (
       <div className={`mx-auto text-center text-white ${className}`}>
         <Wordmark className="text-5xl" />
-        <div className="mt-1 text-xs font-semibold uppercase tracking-[0.24em] text-white/80">Blind wine tasting</div>
+        <div className="mt-1 text-xs font-semibold uppercase tracking-[0.24em] text-white/80">Wine tasting, scored live</div>
       </div>
     )
   }

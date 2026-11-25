@@ -80,6 +80,13 @@ export default function Home() {
             </svg>
             How it works
           </Link>
+          <a href="https://itaste.wine" className="flex items-center gap-2 hover:underline">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M7 3h10c.5 4 .3 7.5-1.5 9.6A4.6 4.6 0 0 1 12 14a4.6 4.6 0 0 1-3.5-1.4C6.7 10.5 6.5 7 7 3z" />
+              <path d="M12 14v7M8 21h8" />
+            </svg>
+            Tasting wine?
+          </a>
         </nav>
 
         <a

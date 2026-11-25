@@ -9,7 +9,7 @@ const ROMAN = ['i', 'ii', 'iii', 'iv', 'v']
 
 const ACTS = [
   { n: 'I', title: 'Build the flight', text: 'Search any wine, choose the vintage and order the glasses from crisp to bold. Score by nose, palate, finish and more.' },
-  { n: 'II', title: 'Taste blind', text: 'Glasses can stay numbers only. Guests rate on their phones while the big screen counts votes without giving anything away.' },
+  { n: 'II', title: 'Taste and score', text: 'Guests rate each glass on their phones while the big screen counts the votes. Want it blind? Hide the labels until the reveal.' },
   { n: 'III', title: 'The reveal', text: 'Uncover each bottle, its score and how your table compares with the Vivino crowd. Crown the wine of the night.' },
 ]
 
@@ -42,21 +42,21 @@ export default function WineHome() {
           <Link to="/howitworks" className="px-4 py-3 hover:text-pink">How it works</Link>
           <Link to="/top" className="px-4 py-3 hover:text-pink">Top wines</Link>
           <Link to="/opendashboard" className="px-4 py-3 hover:text-pink">TV dashboard</Link>
-          <a href="https://itaste.beer" className="px-4 py-3 hover:text-pink">itaste.beer</a>
+          <a href="https://itaste.beer" className="px-4 py-3 hover:text-pink">Tasting beer?</a>
           <Link to="/create" className="rounded-full bg-ink px-5 py-3 font-semibold text-foam transition hover:bg-black">Host a tasting</Link>
         </nav>
       </header>
 
       <section className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-16 px-4 pb-24 pt-8 sm:px-8 sm:pt-12">
         <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-7">
-          <div className="text-xs font-semibold uppercase tracking-[0.22em] text-pink">Blind wine tasting, live</div>
+          <div className="text-xs font-semibold uppercase tracking-[0.22em] text-pink">Wine tasting, scored live</div>
           <h1 className="font-serif text-[64px] font-medium leading-[0.92] sm:text-[104px]">
-            Pour blind.
+            Taste together.
             <br />
-            <span className="italic text-pink">Reveal</span> together.
+            <span className="italic text-pink">Crown</span> the best bottle.
           </h1>
           <p className="max-w-[500px] text-[19px] leading-relaxed text-ink/75">
-            Pick the bottles from millions of wines, hide the labels and let every guest score on their phone. The big screen keeps the suspense until the last glass.
+            Pick the bottles from millions of wines and let every guest score on their phone. The big screen reveals how your table ranks each glass.
           </p>
 
           {canContinue && (
