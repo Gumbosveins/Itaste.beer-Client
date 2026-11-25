@@ -17,6 +17,9 @@ const WINE_HEAD: readonly (readonly [beer: string, wine: string])[] = [
   ],
   ['<meta property="og:url" content="https://itaste.beer/" />', '<meta property="og:url" content="https://itaste.wine/" />'],
   ['<meta property="og:image" content="https://itaste.beer/og.png" />', '<meta property="og:image" content="https://itaste.wine/wine/og.png" />'],
+  ['<meta property="og:image:secure_url" content="https://itaste.beer/og.png" />', '<meta property="og:image:secure_url" content="https://itaste.wine/wine/og.png" />'],
+  ['<meta property="og:image:alt" content="iTaste.beer, beer tasting scored live" />', '<meta property="og:image:alt" content="iTaste.wine, wine tasting scored live" />'],
+  ['<meta name="twitter:image" content="https://itaste.beer/og.png" />', '<meta name="twitter:image" content="https://itaste.wine/wine/og.png" />'],
   ['<title>iTaste.beer · Beer tasting, scored live</title>', '<title>iTaste.wine · Wine tasting, scored live</title>'],
 ]
 
