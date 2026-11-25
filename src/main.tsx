@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { Toaster } from 'sonner'
 import './index.css'
+import { applyBrand, isWine } from './lib/brand'
 import Home from './pages/Home'
+import WineHome from './pages/WineHome'
 import How from './pages/How'
 import CreateRoom from './pages/CreateRoom'
 import RoomSetup from './pages/RoomSetup'
@@ -12,12 +14,16 @@ import OpenDashboard from './pages/OpenDashboard'
 import TasterRoom from './pages/TasterRoom'
 import Dashboard from './pages/Dashboard'
 import NotFound from './pages/NotFound'
+import TopBeers from './pages/TopBeers'
+import BeerStats from './pages/BeerStats'
+
+applyBrand()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={isWine ? <WineHome /> : <Home />} />
         <Route path="/howitworks" element={<How />} />
         <Route path="/create" element={<CreateRoom />} />
         <Route path="/roomcreate/:roomCode" element={<RoomSetup />} />
@@ -25,6 +31,9 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/opendashboard" element={<OpenDashboard />} />
         <Route path="/userRoom/:roomCode" element={<TasterRoom />} />
         <Route path="/dashboard/:roomCode/:pin" element={<Dashboard />} />
+        <Route path="/top" element={<TopBeers />} />
+        <Route path="/beer/:beerId" element={<BeerStats />} />
+        <Route path="/wine/:beerId" element={<BeerStats />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

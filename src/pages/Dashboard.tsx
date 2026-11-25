@@ -11,6 +11,7 @@ import { api, editRoom, errorMessage } from '../lib/api'
 import { useBeerHub } from '../lib/hub'
 import { clearSession } from '../lib/session'
 import { counted, flashColor, playSound, soundForScore, type FlashColor } from '../lib/scoring'
+import { brand, isWine } from '../lib/brand'
 import type { BeverageReview, Dashboard as DashboardData, DashboardBeverage, DashboardUser, NewUserJoinedEvent } from '../lib/types'
 
 const FLASH_MS = 2500
@@ -224,20 +225,21 @@ export default function Dashboard() {
   const currentIndex = data && current ? data.beverages.indexOf(current) + 1 : 0
 
   return (
-    <div className="flex h-screen flex-col bg-foam">
+    <div className={`flex h-screen flex-col ${isWine ? 'bg-[#1a0a10]' : 'bg-foam'}`}>
       <TopBar
+        className={isWine ? 'border-b border-[#44222c] bg-[#1a0a10]' : undefined}
         title={data?.name}
         right={
           <>
             {data && (
               <span className="mr-2 hidden items-center gap-3 md:flex">
-                <span className="text-sm text-white/85">Join at <b className="text-white">itaste.beer</b> with</span>
-                <span className="rounded-[10px] bg-white pl-4 pr-2 pt-0.5 font-display text-[34px] leading-tight tracking-[0.25em] text-pink">{data.code}</span>
+                <span className="text-sm text-white/85">Join at <b className="text-white">{brand.site}</b> with</span>
+                <span className={`rounded-[10px] pl-4 pr-2 pt-0.5 font-display text-[34px] leading-tight tracking-[0.25em] ${isWine ? 'rounded-full bg-foam px-5 text-cellar' : 'bg-white text-pink'}`}>{data.code}</span>
               </span>
             )}
             <span className="hidden lg:block"><DonateButton /></span>
             {data?.isBlind && (
-              <IconButton label={hidden ? 'Reveal beers' : 'Hide beers'} onClick={toggleHidden}>{hidden ? <EyeIcon /> : <EyeOffIcon />}</IconButton>
+              <IconButton label={hidden ? `Reveal ${brand.items}` : `Hide ${brand.items}`} onClick={toggleHidden}>{hidden ? <EyeIcon /> : <EyeOffIcon />}</IconButton>
             )}
             {data && <IconButton label="Edit room" onClick={() => setEditing(true)}><EditIcon /></IconButton>}
             <IconButton label="Close dashboard" onClick={logout}><PowerIcon /></IconButton>
@@ -251,7 +253,7 @@ export default function Dashboard() {
         </div>
       )}
       {data && (
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 pb-5 pt-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)_minmax(0,340px)] lg:overflow-hidden">
+        <div className="tv grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 pb-5 pt-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)_minmax(0,340px)] lg:overflow-hidden">
           <BeerList data={data} hidden={hidden} currentId={currentId} busyId={reveal ? null : busyId} onOpen={(b) => void openBeer(b)} />
           <section className="panel min-h-0 overflow-y-auto">
             {reveal ? (

@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router'
+import { brand, isWine } from '../lib/brand'
 
 type Variant = 'pink' | 'amber' | 'dark' | 'ghost' | 'green' | 'danger'
 
@@ -55,13 +56,14 @@ export function Field({ label, hint, className = '', ...rest }: FieldProps) {
 interface TopBarProps {
   title?: ReactNode
   right?: ReactNode
+  className?: string
 }
 
-export function TopBar({ title, right }: TopBarProps) {
+export function TopBar({ title, right, className = 'bg-pink' }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 bg-pink px-4 text-white sm:h-[72px] sm:px-7">
-      <Link to="/" className="font-display text-2xl tracking-wide sm:text-[28px]" aria-label="iTaste.beer home">
-        iTaste.beer
+    <header className={`sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 ${className} px-4 text-white sm:h-[72px] sm:px-7`}>
+      <Link to="/" className="font-display text-2xl tracking-wide sm:text-[28px]" aria-label={`${brand.name} home`}>
+        {isWine ? <Wordmark /> : brand.name}
       </Link>
       {title && (
         <>
@@ -87,13 +89,30 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <div className={`panel p-5 ${className}`}>{children}</div>
 }
 
+/** "iTaste" upright, ".wine" in italic gold, for the wine site */
+export function Wordmark({ className = '' }: { className?: string }) {
+  return (
+    <span className={`font-serif font-semibold ${className}`}>
+      iTaste<span className="italic text-gold">.wine</span>
+    </span>
+  )
+}
+
 export function Logo({ className = 'w-64' }: { className?: string }) {
+  if (isWine) {
+    return (
+      <div className={`mx-auto text-center text-white ${className}`}>
+        <Wordmark className="text-5xl" />
+        <div className="mt-1 text-xs font-semibold uppercase tracking-[0.24em] text-white/80">Blind wine tasting</div>
+      </div>
+    )
+  }
   return <img src="/images/logo.png" alt="iTaste Beer Tasting" className={`mx-auto drop-shadow-xl ${className}`} />
 }
 
 export function BeerImage({ src, hidden, className = 'h-14 w-14' }: { src: string | null | undefined; hidden?: boolean; className?: string }) {
   const url = hidden || !src ? '/images/unknown.png' : src
-  return <img src={url} alt="" className={`rounded-full bg-white object-contain ring-2 ring-white ${className}`} loading="lazy" />
+  return <img src={url} alt="" className={`rounded-full bg-white object-contain ring-2 ring-white ${isWine && !hidden ? 'p-1' : ''} ${className}`} loading="lazy" />
 }
 
 export const HIDDEN = '???????'

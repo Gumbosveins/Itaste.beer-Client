@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Card, Field } from './ui'
+import { brand } from '../lib/brand'
 import type { ReviewTypeOption } from '../lib/types'
 
 export const ADD_OWN = 0
@@ -51,7 +52,7 @@ export function CategoryPicker({ available, categories, total, onChange }: Categ
   return (
     <div className="space-y-6">
       <Card>
-        <h2 className="text-center text-lg font-semibold">How do you want to rate the beers?</h2>
+        <h2 className="text-center text-lg font-semibold">How do you want to rate the {brand.items}?</h2>
         <p className="mt-1 text-center text-sm text-ink/60">Each taster scores every category 0 to 10. The weights decide how much each category counts and must add up to 100.</p>
         <form onSubmit={add} className="mt-4 grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
           <label className="block">

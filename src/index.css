@@ -10,6 +10,67 @@
   --color-line: #efeae6;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bebas Neue", "Inter", ui-sans-serif, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --color-gold: #d9b97a;
+  --color-cellar: #2a0e16;
+  /* Surfaces and score colors the TV dashboard uses, so the wine site can turn it dark */
+  --color-panel: #ffffff;
+  --color-soft: #faf8f6;
+  --color-soft-2: #f1eeeb;
+  --color-subtle: #8a817a;
+  --color-live: #fff1f5;
+  --color-up: #0f8a4e;
+  --color-down: #d03a3a;
+  --color-up-soft: #ddf5e8;
+  --color-down-soft: #fce4e4;
+}
+
+/* itaste.wine: same components, a cellar palette and a serif display face */
+:root[data-brand="wine"] {
+  --color-pink: #6e1f30;
+  --color-pink-dark: #561726;
+  --color-amber: #8c6a33;
+  --color-ink: #22161a;
+  --color-foam: #f6f1e9;
+  --color-muted: #6b5a5e;
+  --color-line: #e4d8c8;
+  --color-gold: #d9b97a;
+  --color-cellar: #2a0e16;
+  --font-display: "Cormorant Garamond", Georgia, serif;
+}
+
+:root[data-brand="wine"] .font-display {
+  font-weight: 600;
+}
+
+/* Cormorant defaults to old style figures; scores read better with lining ones */
+:root[data-brand="wine"] .font-display,
+:root[data-brand="wine"] .font-serif {
+  font-variant-numeric: lining-nums;
+}
+
+/* The wine TV dashboard: a dark cellar with gold accents */
+:root[data-brand="wine"] .tv {
+  --color-panel: #2a1219;
+  --color-soft: #3a1621;
+  --color-soft-2: #3a1621;
+  --color-subtle: #bfaea6;
+  --color-live: #3a1621;
+  --color-ink: #f6f1e9;
+  --color-muted: #cdbdb4;
+  --color-line: #4a2530;
+  --color-foam: #1a0a10;
+  --color-pink: #d9b97a;
+  --color-up: #6fd39b;
+  --color-down: #ff9a9a;
+  --color-up-soft: #173826;
+  --color-down-soft: #3d1a1f;
+  color: var(--color-ink);
+}
+
+/* Vivino bottle shots sit on white; multiply drops the white onto cream panels */
+.bottle {
+  mix-blend-mode: multiply;
 }
 
 @layer base {
@@ -25,7 +86,7 @@
 
 @layer components {
   .panel {
-    @apply rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)];
+    @apply rounded-[20px] bg-panel shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)];
   }
 }
 

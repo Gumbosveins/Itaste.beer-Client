@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button, Card, Field, FormPage } from '../components/ui'
 import { api, errorMessage } from '../lib/api'
+import { brand } from '../lib/brand'
 import { writeSession } from '../lib/session'
 
 export default function CreateRoom() {
@@ -49,7 +50,7 @@ export default function CreateRoom() {
             <input type="checkbox" checked={blind} onChange={(e) => setBlind(e.target.checked)} className="h-5 w-5 accent-pink" />
             <span>
               <span className="block font-medium">Blind tasting</span>
-              <span className="block text-xs text-ink/60">Beer names stay hidden until you reveal them</span>
+              <span className="block text-xs text-ink/60">{brand.Item} names stay hidden until you reveal them</span>
             </span>
           </label>
           {blind && (

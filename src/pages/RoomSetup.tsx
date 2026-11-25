@@ -3,9 +3,11 @@ import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { BeerImage, Button, Card, Field, TopBar } from '../components/ui'
 import { BeerRow } from '../components/BeerRow'
-import { BeerSearch } from '../components/BeerSearch'
+import { DrinkSearch } from '../components/DrinkSearch'
 import { CategoryPicker, ADD_OWN, type SelectedCategory } from '../components/CategoryPicker'
-import { api, errorMessage } from '../lib/api'
+import { api, editRoom, errorMessage } from '../lib/api'
+import { WINE_CATEGORIES, defaultCategories, savedBeers } from '../lib/roomSetup'
+import { brand, isWine } from '../lib/brand'
 import { readSession } from '../lib/session'
 import type { Beer, ReviewTypeOption } from '../lib/types'
 
@@ -16,7 +18,10 @@ export default function RoomSetup() {
   const { roomCode = '' } = useParams()
   const navigate = useNavigate()
   const session = readSession()
-  const [pin, setPin] = useState(session.roomCode === roomCode ? (session.pin ?? '') : '')
+  const sessionPin = session.roomCode === roomCode ? (session.pin ?? '') : ''
+  // With the pin from creating the room, beers are saved as they are added, so leaving setup loses nothing
+  const persist = /^\d{4}$/.test(sessionPin)
+  const [pin, setPin] = useState(sessionPin)
 
   const [tab, setTab] = useState<Tab>('beers')
   const [beers, setBeers] = useState<Beer[]>([])
@@ -24,13 +29,62 @@ export default function RoomSetup() {
   const [typeOptions, setTypeOptions] = useState<ReviewTypeOption[]>([])
   const [categories, setCategories] = useState<SelectedCategory[]>([])
   const [finishing, setFinishing] = useState(false)
+  const [busyBeerId, setBusyBeerId] = useState<number | null>(null)
 
   useEffect(() => {
     api
       .getReviewTypes()
-      .then((types) => setTypeOptions(types.filter((t) => t.id !== ADD_OWN)))
+      .then((types) => {
+        const options = types.filter((t) => t.id !== ADD_OWN)
+        setTypeOptions(options)
+        setCategories((current) => (current.length > 0 ? current : defaultCategories(options, isWine ? WINE_CATEGORIES : undefined)))
+      })
       .catch((error: unknown) => toast.error(errorMessage(error)))
   }, [])
+
+  useEffect(() => {
+    if (!persist) {
+      return
+    }
+    api
+      .getDashboard(roomCode, Number(sessionPin))
+      .then((room) => {
+        if (room.reviewTypes.length > 0) {
+          navigate(`/dashboard/${roomCode}/${sessionPin}`, { replace: true })
+          return
+        }
+        setBeers(savedBeers(room.beverages))
+      })
+      .catch((error: unknown) => toast.error(errorMessage(error)))
+  }, [persist, roomCode, sessionPin, navigate])
+
+  const addBeer = async (beer: Beer) => {
+    if (!persist) {
+      setBeers((current) => [...current, beer])
+      return
+    }
+    setBusyBeerId(beer.id)
+    try {
+      await editRoom.addBeverages(roomCode, Number(sessionPin), [beer.id])
+      setBeers((current) => [...current, beer])
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setBusyBeerId(null)
+    }
+  }
+
+  const removeBeer = async (beer: Beer) => {
+    if (persist) {
+      try {
+        await editRoom.removeBeverage(roomCode, Number(sessionPin), beer.id)
+      } catch (error) {
+        toast.error(errorMessage(error))
+        return
+      }
+    }
+    setBeers((current) => current.filter((b) => b.id !== beer.id))
+  }
 
   const selectedIds = useMemo(() => new Set(beers.map((b) => b.id)), [beers])
   const total = categories.reduce((acc, c) => acc + (Number.parseInt(c.maxValue, 10) || 0), 0)
@@ -38,7 +92,7 @@ export default function RoomSetup() {
 
   const pinValid = /^\d{4}$/.test(pin)
   const problems = [
-    beers.length === 0 && 'Add at least one beer',
+    beers.length === 0 && `Add at least one ${brand.item}`,
     categories.length === 0 && 'Add at least one rating category',
     categories.length > 0 && total !== 100 && `Category weights add up to ${total}, they must add up to 100`,
     !pinValid && 'Enter the room pin',
@@ -72,7 +126,7 @@ export default function RoomSetup() {
   }
 
   const tabs: { id: Tab; label: string; badge?: string }[] = [
-    { id: 'beers', label: 'Beers', badge: String(beers.length) },
+    { id: 'beers', label: brand.Items, badge: String(beers.length) },
     { id: 'categories', label: 'Categories', badge: `${total}%` },
     { id: 'finish', label: 'Finish' },
   ]
@@ -99,16 +153,16 @@ export default function RoomSetup() {
           <div className="space-y-6">
             {beers.length > 0 && (
               <Card>
-                <h2 className="mb-3 font-semibold">Your tasting order</h2>
+                <h2 className="mb-3 font-semibold">{isWine ? 'The flight' : 'Your tasting order'}</h2>
                 <ol className="divide-y divide-black/5">
                   {beers.map((beer, i) => (
-                    <BeerRow key={beer.id} beer={beer} index={i + 1} action={<Button variant="ghost" onClick={() => setBeers(beers.filter((b) => b.id !== beer.id))}>Remove</Button>} />
+                    <BeerRow key={beer.id} beer={beer} index={i + 1} action={<Button variant="ghost" onClick={() => void removeBeer(beer)}>Remove</Button>} />
                   ))}
                 </ol>
               </Card>
             )}
 
-            <BeerSearch excludeIds={selectedIds} onAdd={(beer) => setBeers([...beers, beer])} />
+            <DrinkSearch excludeIds={selectedIds} onAdd={addBeer} busyId={busyBeerId} />
           </div>
         )}
 
@@ -127,7 +181,7 @@ export default function RoomSetup() {
             <div className="mx-auto mt-4 flex max-w-sm flex-wrap justify-center gap-2">
               {beers.slice(0, 12).map((b) => <BeerImage key={b.id} src={b.lableSM} className="h-10 w-10" />)}
             </div>
-            <p className="mt-3 text-ink/70">{beers.length} beers, {categories.length} categories ({total}%)</p>
+            <p className="mt-3 text-ink/70">{beers.length} {brand.items}, {categories.length} categories ({total}%)</p>
             {!(session.roomCode === roomCode && session.pin) && (
               <div className="mx-auto mt-4 max-w-xs text-left">
                 <Field label="Room pin" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" />

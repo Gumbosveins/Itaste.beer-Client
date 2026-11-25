@@ -7,11 +7,15 @@ import { api, errorMessage } from '../lib/api'
 import { useBeerHub } from '../lib/hub'
 import { clearSession, readSession } from '../lib/session'
 import { fmt, reviewTotal } from '../lib/scoring'
+import { brand, isWine } from '../lib/brand'
+import { TASTING_NOTES, toggleNote } from '../lib/tastingNotes'
+import { wineLine } from '../lib/wine'
 import type { FinalScoreEvent, ReviewType, UserBeverage, UserRoom } from '../lib/types'
 
 interface BeerDraft {
   values: Record<number, number>
   comment: string
+  notes: string[]
   reviewed: boolean
   saving: boolean
   finalScore: number
@@ -26,6 +30,7 @@ function initialDraft(beer: UserBeverage): BeerDraft {
   return {
     values: Object.fromEntries((parts ?? []).map((p) => [p.reviewTypeId, p.score])),
     comment: beer.review?.comment ?? '',
+    notes: beer.review?.notes ?? [],
     reviewed: parts !== null,
     saving: false,
     finalScore: beer.finalScore,
@@ -120,6 +125,7 @@ export default function TasterRoom() {
         userId: session.userId!,
         roomCode: roomCode.toUpperCase(),
         comment: draft.comment,
+        notes: isWine ? draft.notes : undefined,
         parts: reviewTypes.map((t) => ({ reviewTypeId: t.reviewId, score: draft.values[t.reviewId] ?? 0 })),
       })
       toast.success(draft.reviewed ? 'Review updated' : 'Review submitted')
@@ -167,7 +173,7 @@ export default function TasterRoom() {
       {!room && <div className="flex justify-center pt-16 text-pink"><Spinner className="h-10 w-10" /></div>}
       {room && (
         <main className={`mx-auto w-full max-w-xl flex-1 space-y-2.5 px-3 pt-3 ${openBeer ? 'pb-32' : 'pb-10'}`}>
-          {!liveId && <p className="px-1 py-2 text-sm text-muted">The host opens each beer for voting, it pops open here.</p>}
+          {!liveId && <p className="px-1 py-2 text-sm text-muted">The host opens each {brand.item} for voting, it pops open here.</p>}
           {room.beverages.map((beer, i) => {
             const draft = drafts[beer.beverageId]
             const open = openId === beer.beverageId
@@ -184,13 +190,17 @@ export default function TasterRoom() {
                   <span className="min-w-0 flex-1">
                     {open && (
                       <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-pink">
-                        {live ? 'Open now' : 'Your review'} · beer {i + 1} of {room.beverages.length}
+                        {live ? 'Open now' : 'Your review'} · {brand.item} {i + 1} of {room.beverages.length}
                       </span>
                     )}
                     <span className={`block truncate ${open ? 'font-display text-[28px] leading-none' : 'text-sm font-semibold'}`}>{blind ? HIDDEN : beer.name}</span>
                     <span className="block truncate text-xs text-muted">
                       {open
-                        ? `${blind ? HIDDEN : beer.manufacturer} · ${beer.alcoholPercentage}% · IBU ${beer.ibu > 0 ? beer.ibu : 'N/A'}`
+                        ? blind
+                          ? `${HIDDEN} · ${beer.alcoholPercentage}%`
+                          : beer.wine
+                            ? `${beer.manufacturer} · ${wineLine(beer.wine)}`
+                            : `${beer.manufacturer} · ${beer.alcoholPercentage}% · IBU ${beer.ibu > 0 ? beer.ibu : 'N/A'}`
                         : draft?.reviewed
                           ? `You gave ${fmt(total)}`
                           : live
@@ -228,8 +238,29 @@ export default function TasterRoom() {
                         </div>
                       </div>
                     ))}
+                    {isWine && (
+                      <fieldset>
+                        <legend className="mb-1.5 text-[13px] font-semibold text-muted">What do you taste?</legend>
+                        <div className="flex flex-wrap gap-1.5">
+                          {TASTING_NOTES.map((note) => {
+                            const on = draft.notes.includes(note)
+                            return (
+                              <button
+                                key={note}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => patchDraft(beer.beverageId, { notes: toggleNote(draft.notes, note) })}
+                                className={`h-10 rounded-full border px-3.5 text-sm font-medium transition ${on ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:border-muted'}`}
+                              >
+                                {note}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </fieldset>
+                    )}
                     <label className="block text-[13px] font-semibold text-muted">
-                      {blind ? 'Guess the beer' : 'Comment'}
+                      {blind ? `Guess the ${brand.item}` : 'Comment'}
                       <input
                         value={draft.comment}
                         onChange={(e) => patchDraft(beer.beverageId, { comment: e.target.value })}

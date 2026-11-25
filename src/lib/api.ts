@@ -1,12 +1,18 @@
 import type {
   ApiResult,
   Beer,
+  BeerStats,
   CreateRoomResult,
   Dashboard,
   JoinRoomResult,
   ReviewResults,
   ReviewTypeOption,
+  StatsDrink,
+  StatsPeriod,
+  StatsSort,
+  TopBeers,
   UserRoom,
+  WineSearchResult,
 } from './types'
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:5082').replace(/\/$/, '')
@@ -78,6 +84,7 @@ export const api = {
     roomCode: string
     parts: { reviewTypeId: number; score: number }[]
     comment: string
+    notes?: string[]
   }) => ensureOk(await post<ApiResult>('AddReview', body)),
 
   getRoom: async (roomCode: string, pin: number, userId: string) =>
@@ -96,6 +103,17 @@ export const api = {
 
   finishReview: async (roomCode: string, beerId: number) =>
     ensureOk(await request<ReviewResults>(`FinishReview?${q({ roomCode, beerId })}`)),
+}
+
+export const stats = {
+  topBeers: (period: StatsPeriod, sort: StatsSort, drink: StatsDrink) => request<TopBeers>(`TopBeers?${q({ period, sort, drink })}`, undefined, 'Stats'),
+  beer: (id: number) => request<BeerStats>(`Beer/${id}`, undefined, 'Stats'),
+}
+
+export const wines = {
+  search: (query: string) => request<WineSearchResult[]>(`Search?${q({ query })}`, undefined, 'Wine'),
+  save: (wineId: number, vintageId: number) =>
+    request<Beer>('Save', { method: 'POST', body: JSON.stringify({ wineId, vintageId }) }, 'Wine'),
 }
 
 const edit = async (path: string, body: { roomCode: string; pin: number } & Record<string, unknown>) =>

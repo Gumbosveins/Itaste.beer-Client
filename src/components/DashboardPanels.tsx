@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { BeerImage, Button, HIDDEN, Spinner } from './ui'
 import { counted, fmt, userAverage, weightedAverage, type FlashColor, type UserAverage } from '../lib/scoring'
+import { brand } from '../lib/brand'
+import { vivinoRating, wineLine } from '../lib/wine'
 import type { BeverageReview, Dashboard, DashboardBeverage, DashboardUser, ReviewResults, ReviewType } from '../lib/types'
 
 const panel = 'panel min-h-0 overflow-y-auto'
@@ -43,7 +45,7 @@ export function BeerList({ data, hidden, currentId, busyId, onOpen }: BeerListPr
   return (
     <section className={`${panel} p-[18px]`}>
       <div className="flex items-baseline justify-between px-1 pb-2">
-        <h2 className={panelTitle}>Beers</h2>
+        <h2 className={panelTitle}>{brand.Items}</h2>
         <span className="text-[13px] text-muted">{done} of {data.beverages.length} done</span>
       </div>
       <ol className="space-y-1.5">
@@ -54,7 +56,7 @@ export function BeerList({ data, hidden, currentId, busyId, onOpen }: BeerListPr
               <button
                 type="button"
                 onClick={() => onOpen(beer)}
-                className={`flex w-full items-center gap-3 rounded-[14px] border-[1.5px] p-2.5 text-left transition ${state === 'live' ? 'border-pink bg-[#fff1f5]' : 'border-transparent hover:bg-foam'}`}
+                className={`flex w-full items-center gap-3 rounded-[14px] border-[1.5px] p-2.5 text-left transition ${state === 'live' ? 'border-pink bg-live' : 'border-transparent hover:bg-foam'}`}
               >
                 {busyId === beer.beverageId ? (
                   <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center text-pink"><Spinner className="h-7 w-7" /></span>
@@ -79,9 +81,9 @@ export function BeerList({ data, hidden, currentId, busyId, onOpen }: BeerListPr
 
 function StateChip({ state, score }: { state: BeerState; score: number }) {
   const styles: Record<BeerState, string> = {
-    done: 'bg-ink text-white',
-    live: 'bg-pink text-white',
-    next: 'bg-[#f1eeeb] text-muted',
+    done: 'bg-ink text-panel',
+    live: 'bg-pink text-panel',
+    next: 'bg-soft-2 text-muted',
   }
   const label: Record<BeerState, string> = { done: fmt(score), live: 'Live', next: 'Up next' }
   return <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${styles[state]}`}>{label[state]}</span>
@@ -92,7 +94,7 @@ export function UserList({ users, roomCode, onDelete }: { users: DashboardUser[]
     <div className="p-6">
       <h2 className="font-display text-[40px] leading-none tracking-wide">Waiting for tasters</h2>
       <p className="mt-2 text-muted">
-        Join at <b className="text-ink">itaste.beer</b> with room code <b className="font-mono tracking-widest text-pink">{roomCode}</b>. When everyone is in, open the first beer on the left.
+        Join at <b className="text-ink">{brand.site}</b> with room code <b className="font-mono tracking-widest text-pink">{roomCode}</b>. When everyone is in, open the first {brand.item} on the left.
       </p>
       <h3 className="mt-6 text-xs font-bold uppercase tracking-[0.12em] text-muted">{users.length} {users.length === 1 ? 'taster' : 'tasters'}</h3>
       <ol className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -131,10 +133,14 @@ export function CurrentBeer({ beverage, index, total, hidden, busy, reviewTypes,
       <div className="flex items-center gap-4">
         <BeerImage src={beverage.imageUrlMed ?? beverage.imageUrlSm} hidden={hidden} className="h-[76px] w-[76px] shrink-0 ring-4 ring-pink" />
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-bold uppercase tracking-[0.12em] text-pink">Now tasting · beer {index} of {total}</div>
+          <div className="text-xs font-bold uppercase tracking-[0.12em] text-pink">Now tasting · {brand.item} {index} of {total}</div>
           <div className="truncate font-display text-[46px] leading-none">{hidden ? HIDDEN : beverage.name}</div>
           <div className="truncate text-sm text-muted">
-            {hidden ? HIDDEN : `${beverage.manufacturer} · ${beverage.typeName}`} · {beverage.alcoholPercentage}% · IBU {beverage.ibu > 0 ? beverage.ibu : 'N/A'}
+            {hidden
+              ? `${HIDDEN} · ${beverage.alcoholPercentage}%`
+              : beverage.wine
+                ? [beverage.manufacturer, wineLine(beverage.wine), vivinoRating(beverage.wine)].filter(Boolean).join(' · ')
+                : `${beverage.manufacturer} · ${beverage.typeName} · ${beverage.alcoholPercentage}% · IBU ${beverage.ibu > 0 ? beverage.ibu : 'N/A'}`}
           </div>
         </div>
         <div className="flex w-44 shrink-0 flex-col items-end gap-2">
@@ -165,8 +171,8 @@ interface ReviewTableProps {
   flashes: Record<string, FlashColor>
 }
 
-const UP = 'text-[#0f8a4e]'
-const DOWN = 'text-[#d03a3a]'
+const UP = 'text-up'
+const DOWN = 'text-down'
 
 const compare = (value: number, average: number): string => {
   if (value > average) {
@@ -180,15 +186,15 @@ const compare = (value: number, average: number): string => {
 
 function totalPill(review: BeverageReview, ave: UserAverage): string {
   if (!review.includeInCalculations) {
-    return 'bg-[#f1eeeb] text-ink/40'
+    return 'bg-soft-2 text-ink/40'
   }
   if (review.totalScore > ave.aveScore) {
-    return `bg-[#ddf5e8] ${UP}`
+    return `bg-up-soft ${UP}`
   }
   if (review.totalScore < ave.aveScore) {
-    return `bg-[#fce4e4] ${DOWN}`
+    return `bg-down-soft ${DOWN}`
   }
-  return 'bg-[#f1eeeb] text-ink'
+  return 'bg-soft-2 text-ink'
 }
 
 function ReviewTable({ beverage, reviewTypes, allReviews, flashes }: ReviewTableProps) {
@@ -210,7 +216,7 @@ function ReviewTable({ beverage, reviewTypes, allReviews, flashes }: ReviewTable
 
   return (
     <div className="text-sm">
-      <div className="grid items-end gap-x-2.5 border-b border-line px-2.5 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#8a817a]" style={grid}>
+      <div className="grid items-end gap-x-2.5 border-b border-line px-2.5 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-[0.1em] text-subtle" style={grid}>
         <span>#</span>
         <span>Taster</span>
         {types.map((t) => <span key={t.reviewId} className="text-center" title={t.name}>{t.abbr}</span>)}
@@ -223,10 +229,10 @@ function ReviewTable({ beverage, reviewTypes, allReviews, flashes }: ReviewTable
         return (
           <div
             key={review.userId}
-            className={`mt-1 grid items-center gap-x-2.5 rounded-xl px-2.5 py-1.5 transition-colors duration-700 ${voted ? '' : 'opacity-55'} ${i === 0 && voted && !flash ? 'bg-[#f2fbf6]' : ''}`}
+            className={`mt-1 grid items-center gap-x-2.5 rounded-xl px-2.5 py-1.5 transition-colors duration-700 ${voted ? '' : 'opacity-55'} ${i === 0 && voted && !flash ? 'bg-up-soft/60' : ''}`}
             style={{ ...grid, ...(flash ? { backgroundColor: flash.background, color: flash.text } : {}) }}
           >
-            <span className="font-bold text-[#8a817a]">{i + 1}</span>
+            <span className="font-bold text-subtle">{i + 1}</span>
             <div className="flex min-w-0 items-center gap-2.5">
               <Avatar id={review.userId} name={review.username} />
               <div className="min-w-0">
@@ -312,18 +318,18 @@ export function ResultReveal({ reveal, hidden }: { reveal: RevealState; hidden: 
       <div className="text-muted">{hidden ? HIDDEN : beer.manufacturer}</div>
       <BeerImage src={beer.imageUrlMed ?? beer.imageUrlSm} hidden={hidden} className="h-44 w-44 shadow-xl ring-0" />
       <div className="mt-2 flex gap-4">
-        <div className={`${show(1)} min-w-48 rounded-2xl bg-[#f2fbf6] px-5 py-3`}>
+        <div className={`${show(1)} min-w-48 rounded-2xl bg-up-soft/60 px-5 py-3`}>
           <div className={`text-xs font-bold uppercase tracking-[0.12em] ${UP}`}>Highest rating</div>
           <div className="text-xl font-bold">{highest?.username} <span className={UP}>{fmt(highest?.totalScore ?? 0, 2)}</span></div>
         </div>
-        <div className={`${show(2)} min-w-48 rounded-2xl bg-[#fdf0f0] px-5 py-3`}>
+        <div className={`${show(2)} min-w-48 rounded-2xl bg-down-soft/60 px-5 py-3`}>
           <div className={`text-xs font-bold uppercase tracking-[0.12em] ${DOWN}`}>Lowest rating</div>
           <div className="text-xl font-bold">{lowest?.username} <span className={DOWN}>{fmt(lowest?.totalScore ?? 0, 2)}</span></div>
         </div>
       </div>
       <div className={`${show(4)} mt-3 text-xs font-bold uppercase tracking-[0.12em] text-muted`}>Final score</div>
       <div className={show(5)}>
-        <div className="pulse flex h-36 w-36 items-center justify-center rounded-full bg-pink font-display text-6xl text-white shadow-[0_16px_40px_rgba(255,64,129,0.4)]">
+        <div className="pulse flex h-36 w-36 items-center justify-center rounded-full bg-pink font-display text-6xl text-panel shadow-[0_16px_40px_rgba(255,64,129,0.4)]">
           {fmt(result.totalScore, 2)}
         </div>
       </div>
@@ -351,7 +357,7 @@ export function Leaderboard({ data, hidden }: { data: Dashboard; hidden: boolean
       {ranked.map(({ beer, weighted }, i) => {
         const medal = MEDALS[i] ?? '#cfc8c2'
         return (
-          <div key={beer.beverageId} className="flex flex-col gap-2 rounded-[14px] bg-[#faf8f6] p-3">
+          <div key={beer.beverageId} className="flex flex-col gap-2 rounded-[14px] bg-soft p-3">
             <div className="flex items-center gap-3">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-extrabold text-white" style={{ backgroundColor: medal }}>{i + 1}</span>
               <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{hidden ? HIDDEN : beer.name}</span>
@@ -369,8 +375,8 @@ export function Leaderboard({ data, hidden }: { data: Dashboard; hidden: boolean
         )
       })}
       <div className="flex-1" />
-      <p className="rounded-xl bg-[#faf8f6] p-3 text-[13px] text-muted">
-        {ranked.length === 0 ? 'Finished beers show up here.' : remaining > 0 ? `${remaining} ${remaining === 1 ? 'beer' : 'beers'} still to come` : 'All beers tasted. Cheers!'}
+      <p className="rounded-xl bg-soft p-3 text-[13px] text-muted">
+        {ranked.length === 0 ? `Finished ${brand.items} show up here.` : remaining > 0 ? `${remaining} ${remaining === 1 ? brand.item : brand.items} still to come` : `All ${brand.items} tasted. Cheers!`}
       </p>
     </section>
   )

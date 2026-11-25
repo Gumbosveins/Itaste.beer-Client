@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { BeerImage, Button, Card, HIDDEN } from './ui'
-import { BeerSearch } from './BeerSearch'
+import { DrinkSearch } from './DrinkSearch'
+import { brand } from '../lib/brand'
 import { CategoryPicker, type SelectedCategory } from './CategoryPicker'
 import { ConfirmDialog } from './ConfirmDialog'
 import { api, editRoom, errorMessage } from '../lib/api'
@@ -58,7 +59,7 @@ export function EditRoomPanel({ data, pin, hidden, currentId, initialTab = 'beer
 
   const anyReviews = data.beverages.some((b) => counted(b.reviews).length > 0)
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'beers', label: `Beers (${data.beverages.length})` },
+    { id: 'beers', label: `${brand.Items} (${data.beverages.length})` },
     { id: 'categories', label: 'Categories' },
     { id: 'tasters', label: `Tasters (${data.users.length})` },
   ]
@@ -108,7 +109,7 @@ export function EditRoomPanel({ data, pin, hidden, currentId, initialTab = 'beer
             />
           )}
           {tab === 'beers' && (
-            <BeerSearch
+            <DrinkSearch
               excludeIds={new Set(data.beverages.map((b) => b.beverageId))}
               busyId={addingId}
               onAdd={async (beer) => {
@@ -147,7 +148,7 @@ export function EditRoomPanel({ data, pin, hidden, currentId, initialTab = 'beer
 
       {pending && (
         <ConfirmDialog
-          title={pending.kind === 'beer' ? `Remove ${hidden ? 'this beer' : pending.beer.name}?` : `Remove ${pending.user.username}?`}
+          title={pending.kind === 'beer' ? `Remove ${hidden ? `this ${brand.item}` : pending.beer.name}?` : `Remove ${pending.user.username}?`}
           confirmLabel="Remove"
           busy={busy}
           onCancel={() => setPending(null)}
@@ -163,7 +164,7 @@ export function EditRoomPanel({ data, pin, hidden, currentId, initialTab = 'beer
           }}
         >
           {pending.kind === 'beer'
-            ? `${pending.votes} ${pending.votes === 1 ? 'review' : 'reviews'} for this beer will be deleted too.`
+            ? `${pending.votes} ${pending.votes === 1 ? 'review' : 'reviews'} for this ${brand.item} will be deleted too.`
             : pending.votes > 0
               ? `Their ${pending.votes} ${pending.votes === 1 ? 'review' : 'reviews'} will be deleted and the scores recalculated. They are sent back to the front page.`
               : 'They are sent back to the front page and can join again with the room code.'}
@@ -196,7 +197,7 @@ function BeersTab({ data, hidden, currentId, busy, onMove, onRemove }: BeersTabP
   return (
     <Card>
       <h3 className="mb-1 font-semibold">Tasting order</h3>
-      <p className="mb-3 text-sm text-muted">Finished beers and the beer on the TV stay in place.</p>
+      <p className="mb-3 text-sm text-muted">Finished {brand.items} and the {brand.item} on the TV stay in place.</p>
       <ol className="divide-y divide-black/5">
         {data.beverages.map((b, i) => {
           const canMove = movable(b)
@@ -273,7 +274,7 @@ function CategoriesTab({ data, locked, busy, onSave }: CategoriesTabProps) {
       <Card>
         <h3 className="font-semibold">Categories are locked</h3>
         <p className="mt-1 text-sm text-muted">
-          Someone has already rated a beer. Each score is calculated with the weights at the time it was given, so the categories can not change mid tasting.
+          Someone has already rated a {brand.item}. Each score is calculated with the weights at the time it was given, so the categories can not change mid tasting.
         </p>
         <ul className="mt-3 space-y-1 text-sm">
           {initial.map((c) => (

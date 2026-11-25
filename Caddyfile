@@ -9,6 +9,16 @@
 	@www host www.itaste.beer
 	redir @www https://itaste.beer{uri} permanent
 
+	@wwwWine host www.itaste.wine
+	redir @wwwWine https://itaste.wine{uri} permanent
+
+	# Same app on both domains; the wine site has its own sitemap and robots file
+	@wineSeo {
+		host itaste.wine
+		path /sitemap.xml /robots.txt
+	}
+	rewrite @wineSeo /wine{path}
+
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
 

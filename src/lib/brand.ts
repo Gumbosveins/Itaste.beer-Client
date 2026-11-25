@@ -1,0 +1,125 @@
+// One app, two sites: itaste.beer and itaste.wine. The domain picks the brand; ?brand=wine overrides it
+// (remembered in this browser) so both can be tried on localhost and preview deploys.
+
+export type BrandId = 'beer' | 'wine'
+
+export interface Brand {
+  id: BrandId
+  site: string
+  name: string
+  title: string
+  description: string
+  themeColor: string
+  item: string
+  items: string
+  Item: string
+  Items: string
+  maker: string
+  Maker: string
+  source: string
+  detailPath: string
+}
+
+const BRANDS: Record<BrandId, Brand> = {
+  beer: {
+    id: 'beer',
+    site: 'itaste.beer',
+    name: 'iTaste.beer',
+    title: 'iTaste.beer',
+    description: 'Live beer tasting with friends. Create a room, rate beers on your phone and watch the results on the big screen.',
+    themeColor: '#ff4081',
+    item: 'beer',
+    items: 'beers',
+    Item: 'Beer',
+    Items: 'Beers',
+    maker: 'brewery',
+    Maker: 'Brewery',
+    source: 'Untappd',
+    detailPath: '/beer',
+  },
+  wine: {
+    id: 'wine',
+    site: 'itaste.wine',
+    name: 'iTaste.wine',
+    title: 'iTaste.wine · Blind wine tasting, live',
+    description: 'Host a blind wine tasting. Pick bottles from millions of wines, guests score on their phones and the big screen keeps the suspense until the reveal.',
+    themeColor: '#6e1f30',
+    item: 'wine',
+    items: 'wines',
+    Item: 'Wine',
+    Items: 'Wines',
+    maker: 'winery',
+    Maker: 'Winery',
+    source: 'Vivino',
+    detailPath: '/wine',
+  },
+}
+
+const STORAGE_KEY = 'itaste.brand'
+
+const isBrandId = (value: string | null): value is BrandId => value === 'beer' || value === 'wine'
+
+export function detectBrand(hostname: string, search: string, stored: string | null): BrandId {
+  const param = new URLSearchParams(search).get('brand')
+  if (isBrandId(param)) {
+    return param
+  }
+  if (hostname.endsWith('itaste.wine')) {
+    return 'wine'
+  }
+  if (hostname.endsWith('itaste.beer')) {
+    return 'beer'
+  }
+  return isBrandId(stored) ? stored : 'beer'
+}
+
+function readStored(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+function currentBrand(): BrandId {
+  if (typeof window === 'undefined') {
+    return 'beer'
+  }
+  const id = detectBrand(window.location.hostname, window.location.search, readStored())
+  const param = new URLSearchParams(window.location.search).get('brand')
+  if (isBrandId(param)) {
+    try {
+      localStorage.setItem(STORAGE_KEY, param)
+    } catch {
+      // private mode, the override just lasts for this page
+    }
+  }
+  return id
+}
+
+export const brand: Brand = BRANDS[currentBrand()]
+export const isWine = brand.id === 'wine'
+
+const WINE_FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap'
+
+/** Puts the brand on the document: theme attribute, title, meta tags, fonts and icon */
+export function applyBrand(): void {
+  const root = document.documentElement
+  root.dataset.brand = brand.id
+  document.title = brand.title
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', brand.themeColor)
+  document.querySelector('meta[name="description"]')?.setAttribute('content', brand.description)
+  if (!isWine) {
+    return
+  }
+  const font = document.createElement('link')
+  font.rel = 'stylesheet'
+  font.href = WINE_FONTS
+  document.head.appendChild(font)
+  for (const icon of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+    icon.href = icon.rel === 'icon' ? '/wine/favicon.svg' : '/wine/apple-touch-icon.png'
+    if (icon.rel === 'icon') {
+      icon.type = 'image/svg+xml'
+    }
+  }
+}

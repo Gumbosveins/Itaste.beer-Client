@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button, Card, Field, FormPage } from '../components/ui'
 import { api, errorMessage } from '../lib/api'
@@ -7,7 +7,8 @@ import { writeSession } from '../lib/session'
 
 export default function JoinRoom() {
   const navigate = useNavigate()
-  const [roomCode, setRoomCode] = useState('')
+  const [params] = useSearchParams()
+  const [roomCode, setRoomCode] = useState(() => (params.get('code') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))
   const [pin, setPin] = useState('')
   const [username, setUsername] = useState('')
   const [busy, setBusy] = useState(false)
