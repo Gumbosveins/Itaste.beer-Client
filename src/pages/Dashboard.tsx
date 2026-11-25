@@ -167,7 +167,10 @@ export default function Dashboard() {
       for (let step = 1; step <= REVEAL_STEPS; step++) {
         later(step * REVEAL_STEP_MS, () => setReveal((prev) => (prev ? { ...prev, step } : prev)))
       }
-      later(REVEAL_STEPS * REVEAL_STEP_MS + 500, () => playSound(soundForScore(result.totalScore)))
+      // Airhorns and boos suit a beer night; the wine site reveals in silence
+      if (!isWine) {
+        later(REVEAL_STEPS * REVEAL_STEP_MS + 500, () => playSound(soundForScore(result.totalScore)))
+      }
       later(FINISH_APPLY_MS, () =>
         setData((prev) => (prev ? replaceBeverage(prev, beer.beverageId, (b) => ({ ...b, results: result, reviewFinished: true })) : prev)),
       )
