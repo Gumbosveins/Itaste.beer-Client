@@ -10,6 +10,8 @@ import { fmt, reviewTotal } from '../lib/scoring'
 import { brand, isWine } from '../lib/brand'
 import { TASTING_NOTES, toggleNote } from '../lib/tastingNotes'
 import { wineLine } from '../lib/wine'
+import { MyListButton } from '../components/MyListButton'
+import { revealBlindRoom, useMyList } from '../lib/myList'
 import type { FinalScoreEvent, ReviewType, UserBeverage, UserRoom } from '../lib/types'
 
 interface BeerDraft {
@@ -46,6 +48,7 @@ export default function TasterRoom() {
   const [openId, setOpenId] = useState<number | null>(null)
   const [liveId, setLiveId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [finishedIds, setFinishedIds] = useState<ReadonlySet<number>>(new Set())
   const liveRef = useRef<number | null>(null)
   liveRef.current = liveId
 
@@ -104,6 +107,7 @@ export default function TasterRoom() {
       }
     },
     PushFinalScore: (data: FinalScoreEvent) => {
+      setFinishedIds((prev) => new Set([...prev, data.beerId]))
       window.setTimeout(() => patchDraft(data.beerId, { finalScore: data.finalScore }), FINAL_SCORE_DELAY_MS)
     },
     RoomUpdated: () => loadRoom(true),
@@ -136,6 +140,14 @@ export default function TasterRoom() {
       patchDraft(beer.beverageId, { saving: false })
     }
   }
+
+  // A blind tasting is over once every wine has been revealed; wines saved during it get their names back
+  const tastingOver = Boolean(room?.isBlind) && (room?.beverages.every((b) => b.reviewFinished || finishedIds.has(b.beverageId)) ?? false)
+  useEffect(() => {
+    if (tastingOver && room) {
+      revealBlindRoom(room.code.toUpperCase())
+    }
+  }, [tastingOver, room])
 
   const leave = () => {
     clearSession()
@@ -174,6 +186,7 @@ export default function TasterRoom() {
       {room && (
         <main className={`mx-auto w-full max-w-xl flex-1 space-y-2.5 px-3 pt-3 ${openBeer ? 'pb-32' : 'pb-10'}`}>
           {!liveId && <p className="px-1 py-2 text-sm text-muted">The host opens each {brand.item} for voting, it pops open here.</p>}
+          {isWine && <MyListLink />}
           {room.beverages.map((beer, i) => {
             const draft = drafts[beer.beverageId]
             const open = openId === beer.beverageId
@@ -213,6 +226,11 @@ export default function TasterRoom() {
 
                 {open && draft && (
                   <div className="space-y-3.5 px-4 pb-4">
+                    {beer.wine && (
+                      <MyListButton
+                        wine={{ id: beer.beverageId, name: beer.name, maker: beer.manufacturer, vintage: beer.wine.vintage, image: beer.imageUrlSm, blindRoom: blind ? room.code : null }}
+                      />
+                    )}
                     {reviewTypes.map((t) => (
                       <div key={t.reviewId}>
                         <div className="mb-1.5 flex justify-between text-sm">
@@ -295,6 +313,19 @@ export default function TasterRoom() {
         </div>
       )}
     </div>
+  )
+}
+
+function MyListLink() {
+  const count = useMyList().length
+  if (count === 0) {
+    return null
+  }
+  return (
+    <Link to="/list" className="flex min-h-11 items-center justify-between rounded-[20px] bg-white px-4 text-sm font-semibold">
+      My list
+      <span className="rounded-full bg-pink px-2.5 py-0.5 text-xs text-white">{count}</span>
+    </Link>
   )
 }
 

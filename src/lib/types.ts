@@ -98,6 +98,7 @@ export interface Dashboard extends ApiResult {
 export interface UserBeverage extends BeverageBase {
   review: BeverageReview
   finalScore: number
+  reviewFinished?: boolean
 }
 
 export interface UserRoom extends ApiResult {

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { stats } from '../lib/api'
 import { hasTasterSession, readSession } from '../lib/session'
+import { useMyList } from '../lib/myList'
 import type { TopBeer } from '../lib/types'
 
 const CELLAR_SIZE = 5
@@ -19,6 +20,7 @@ export default function WineHome() {
   const navigate = useNavigate()
   const [code, setCode] = useState('')
   const [cellar, setCellar] = useState<TopBeer[]>([])
+  const myList = useMyList()
 
   useEffect(() => {
     stats
@@ -40,6 +42,7 @@ export default function WineHome() {
         </Link>
         <nav className="flex flex-wrap items-center gap-1 text-[15px] font-medium">
           <Link to="/howitworks" className="px-4 py-3 hover:text-pink">How it works</Link>
+          <Link to="/list" className="px-4 py-3 hover:text-pink">My list{myList.length > 0 ? ` (${myList.length})` : ''}</Link>
           <Link to="/top" className="px-4 py-3 hover:text-pink">Top wines</Link>
           <Link to="/opendashboard" className="px-4 py-3 hover:text-pink">TV dashboard</Link>
           <a href="https://itaste.beer" className="px-4 py-3 hover:text-pink">Tasting beer?</a>

@@ -1,0 +1,37 @@
+import { toast } from 'sonner'
+import { sameEntry, toggleMyList, useMyList, type NewListWine } from '../lib/myList'
+
+interface MyListButtonProps {
+  wine: NewListWine
+  className?: string
+}
+
+/** "Add to my list" toggle for a wine; the list lives in this browser */
+export function MyListButton({ wine, className = '' }: MyListButtonProps) {
+  const list = useMyList()
+  const saved = list.some((w) => sameEntry(w, wine))
+
+  const toggle = () => {
+    if (!toggleMyList(wine)) {
+      toast.error('This browser will not save your list, try leaving private mode')
+      return
+    }
+    if (!saved) {
+      toast.success(wine.blindRoom ? 'Saved. You will see which wine it is when the tasting ends.' : `${wine.name} is on your list`)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      aria-pressed={saved}
+      onClick={toggle}
+      className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition ${saved ? 'border-pink bg-pink text-white' : 'border-line bg-white text-ink hover:border-muted'} ${className}`}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+        <path d="M6 3h12v18l-6-4-6 4z" />
+      </svg>
+      {saved ? 'On my list' : 'Add to my list'}
+    </button>
+  )
+}

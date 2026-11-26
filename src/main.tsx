@@ -6,6 +6,7 @@ import './index.css'
 import { applyBrand, isWine } from './lib/brand'
 import Home from './pages/Home'
 import WineHome from './pages/WineHome'
+import MyList from './pages/MyList'
 import How from './pages/How'
 import CreateRoom from './pages/CreateRoom'
 import RoomSetup from './pages/RoomSetup'
@@ -34,6 +35,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/top" element={<TopBeers />} />
         <Route path="/beer/:beerId" element={<BeerStats />} />
         <Route path="/wine/:beerId" element={<BeerStats />} />
+        <Route path="/list" element={<MyList />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

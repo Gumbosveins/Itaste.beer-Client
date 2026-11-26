@@ -111,7 +111,7 @@ export function Logo({ className = 'w-64' }: { className?: string }) {
 }
 
 export function BeerImage({ src, hidden, className = 'h-14 w-14' }: { src: string | null | undefined; hidden?: boolean; className?: string }) {
-  const url = hidden || !src ? '/images/unknown.png' : src
+  const url = hidden || !src ? (isWine ? '/wine/unknown.svg' : '/images/unknown.png') : src
   return <img src={url} alt="" className={`rounded-full bg-white object-contain ring-2 ring-white ${isWine && !hidden ? 'p-1' : ''} ${className}`} loading="lazy" />
 }
 
