@@ -1,15 +1,20 @@
 import { useSyncExternalStore } from 'react'
 import type { CellarDetails, CellarWine } from './cellar'
 import type { WineSearchResult } from './types'
+import type { Offer, OfferIndexEntry, Order, Supplier, SupplierSummary } from './offers'
 
 // Accounts live on itaste.wine itself: /api is passed through to the API by Caddy (and by Vite locally), so the
 // session cookie is first party and Safari keeps it.
+
+export type Feature = 'ordering' | 'pairing'
 
 export interface Account {
   id: string
   email: string | null
   name: string | null
   avatarUrl: string | null
+  /** Beta features this account can see */
+  features: Feature[]
 }
 
 export interface AuthConfig {
@@ -41,6 +46,23 @@ export interface SavedWineEntry {
   maker: string | null
   vintage: string | null
   image: string | null
+}
+
+export interface WineStyle {
+  style: string
+  why: string
+}
+
+export interface DishPairing {
+  summary: string
+  styles: WineStyle[]
+  fromCellar: { cellarId: number; why: string }[]
+  tip: string
+}
+
+export interface WinePairing {
+  dishes: { dish: string; why: string }[]
+  tip: string
 }
 
 export class ApiError extends Error {
@@ -100,6 +122,18 @@ export const accountApi = {
     form.append('photo', photo, 'label.jpg')
     return call<LabelScan>('Cellar/Scan', { method: 'POST', body: form })
   },
+
+  pairDish: (dish: string) => call<DishPairing>('Pairing/Dish', json('POST', { dish })),
+  pairWine: (cellarId: number) => call<WinePairing>(`Pairing/Wine/${cellarId}`, { method: 'POST' }),
+
+  suppliers: () => call<SupplierSummary[]>('Suppliers'),
+  supplier: (slug: string) => call<Supplier>(`Suppliers/${encodeURIComponent(slug)}`),
+  offerIndex: () => call<OfferIndexEntry[]>('Offers/Index'),
+  offers: (by: { beverageId: number } | { wineId: number }) =>
+    call<Offer[]>(`Offers?${'beverageId' in by ? `beverageId=${by.beverageId}` : `wineId=${by.wineId}`}`),
+  orders: () => call<Order[]>('Orders'),
+  order: (offerId: number, cases: number, note: string | null) => call<Order>('Orders', json('POST', { offerId, cases, note })),
+  cancelOrder: (id: number) => call<void>(`Orders/${id}/Cancel`, { method: 'POST' }),
 
   list: () => call<SavedWineEntry[]>('List'),
   saveToList: (beverageId: number, blindRoom: string | null) => call<SavedWineEntry[]>('List', json('POST', { beverageId, blindRoom })),
@@ -163,5 +197,13 @@ export function useAuth(): AuthState {
 }
 
 export const currentAccount = (): Account | null => (state.status === 'signedIn' ? state.account : null)
+
+export const hasFeature = (account: Account | null, feature: Feature): boolean => Boolean(account?.features?.includes(feature))
+
+/** True when the signed in person has this beta feature */
+export function useFeature(feature: Feature): boolean {
+  const auth = useAuth()
+  return auth.status === 'signedIn' && hasFeature(auth.account, feature)
+}
 
 export const firstName = (account: Account): string => account.name?.split(' ')[0] || account.email?.split('@')[0] || 'you'

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Button, Spinner } from './ui'
+import { OrderButton } from './Ordering'
 import { errorMessage, wines } from '../lib/api'
 import { formatCount, typeColors, vintageLabel, wineBeverageId } from '../lib/wine'
 import type { Beer, WineSearchResult } from '../lib/types'
@@ -149,6 +150,8 @@ export function WineResultList({ results, actionLabel, doneLabel = 'Added', pref
                 </div>
               )}
             </div>
+            <span className="flex flex-wrap items-center gap-2">
+            {vintageId !== undefined && <OrderButton beverageId={wineBeverageId(vintageId)} />}
             <Button
               variant={added ? 'ghost' : 'dark'}
               className="h-12 min-w-28 rounded-full"
@@ -158,6 +161,7 @@ export function WineResultList({ results, actionLabel, doneLabel = 'Added', pref
             >
               {added ? doneLabel : actionLabel}
             </Button>
+            </span>
           </li>
         )
       })}

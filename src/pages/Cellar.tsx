@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { RequireSignIn } from '../components/RequireSignIn'
+import { OrderButton } from '../components/Ordering'
 import { Spinner, TopBar } from '../components/ui'
-import { accountApi, firstName, type Account } from '../lib/account'
+import { accountApi, firstName, hasFeature, type Account } from '../lib/account'
 import {
   STATUS_LABEL,
   cellarTotals,
@@ -87,9 +88,21 @@ function CellarPage({ account }: { account: Account }) {
               </p>
             )}
           </div>
-          <Link to="/cellar/add" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-pink px-6 font-semibold text-white transition hover:bg-pink-dark">
-            <span aria-hidden className="text-xl leading-none">+</span> Add wine
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {hasFeature(account, 'ordering') && (
+              <Link to="/suppliers" className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-5 font-semibold transition hover:border-muted">
+                Suppliers
+              </Link>
+            )}
+            {hasFeature(account, 'pairing') && (
+              <Link to="/pairing" className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-5 font-semibold transition hover:border-muted">
+                Food pairing
+              </Link>
+            )}
+            <Link to="/cellar/add" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-pink px-6 font-semibold text-white transition hover:bg-pink-dark">
+              <span aria-hidden className="text-xl leading-none">+</span> Add wine
+            </Link>
+          </div>
         </div>
 
         {cellar === null && <div className="flex justify-center py-16 text-pink"><Spinner className="h-8 w-8" /></div>}
@@ -190,6 +203,7 @@ function CellarRow({ item, year, onFavorite, onDrink }: CellarRowProps) {
             <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
           </svg>
         </button>
+        <OrderButton beverageId={item.wine.id} showPrice={false} />
         {item.quantity > 0 && (
           <button type="button" onClick={onDrink} className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold transition hover:border-muted">
             Drink one

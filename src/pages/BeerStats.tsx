@@ -7,6 +7,7 @@ import { formatScore } from '../lib/topBeers'
 import { brand } from '../lib/brand'
 import { wineLine } from '../lib/wine'
 import { MyListButton } from '../components/MyListButton'
+import { OrderButton } from '../components/Ordering'
 import type { BeerStats as BeerStatsData, WineInfo } from '../lib/types'
 
 const HISTOGRAM_HEIGHT = 160
@@ -91,7 +92,10 @@ function BeerStatsBody({ data }: { data: BeerStatsData }) {
           <h1 className="mt-3 font-display text-6xl leading-[0.95] sm:text-[72px]">{beer.name}</h1>
           <p className="mt-2 text-[17px] text-ink/80">{beer.brewery} · {data.wine ? wineLine(data.wine) : beer.style}</p>
           {data.wine && (
-            <MyListButton className="mt-4" wine={{ id: beer.id, name: beer.name, maker: beer.brewery, vintage: data.wine.vintage, image: beer.label }} />
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <MyListButton wine={{ id: beer.id, name: beer.name, maker: beer.brewery, vintage: data.wine.vintage, image: beer.label }} />
+              <OrderButton beverageId={beer.id} />
+            </div>
           )}
         </div>
         <div className="flex flex-wrap gap-7">

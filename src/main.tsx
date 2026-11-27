@@ -13,6 +13,9 @@ import CellarAdd from './pages/CellarAdd'
 import CellarEdit from './pages/CellarEdit'
 import AccountPage from './pages/AccountPage'
 import Privacy from './pages/Privacy'
+import Pairing from './pages/Pairing'
+import Orders from './pages/Orders'
+import { SupplierDetail, SupplierList } from './pages/Suppliers'
 import How from './pages/How'
 import CreateRoom from './pages/CreateRoom'
 import RoomSetup from './pages/RoomSetup'
@@ -46,6 +49,10 @@ createRoot(document.getElementById('root')!).render(
           <>
             <Route path="/signin" element={<SignIn />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/pairing" element={<Pairing />} />
+            <Route path="/suppliers" element={<SupplierList />} />
+            <Route path="/suppliers/:slug" element={<SupplierDetail />} />
+            <Route path="/orders" element={<Orders />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/cellar" element={<Cellar />} />
             <Route path="/cellar/add" element={<CellarAdd />} />

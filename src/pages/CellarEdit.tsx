@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { CellarForm } from '../components/CellarForm'
+import { FoodIdeas } from '../components/FoodIdeas'
+import { OrderButton } from '../components/Ordering'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RequireSignIn } from '../components/RequireSignIn'
 import { Button, Spinner, TopBar } from '../components/ui'
-import { accountApi } from '../lib/account'
+import { accountApi, useFeature } from '../lib/account'
 import type { CellarDetails, CellarWine } from '../lib/cellar'
 import { wineLine } from '../lib/wine'
 
@@ -19,6 +21,7 @@ function EditWine() {
   const [item, setItem] = useState<CellarWine | null | undefined>(undefined)
   const [saving, setSaving] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const pairing = useFeature('pairing')
 
   useEffect(() => {
     accountApi.cellar().then(
@@ -76,9 +79,13 @@ function EditWine() {
                 <div className="text-muted">{item.wine.brewery.name}</div>
                 <h1 className="font-serif text-4xl font-semibold leading-tight">{item.wine.name}</h1>
                 {item.wine.wine && <div className="mt-1 text-sm text-muted">{wineLine(item.wine.wine)}</div>}
-                <Link to={`/wine/${item.wine.id}`} className="mt-2 inline-block text-sm font-semibold text-pink">About this wine</Link>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <OrderButton beverageId={item.wine.id} />
+                  <Link to={`/wine/${item.wine.id}`} className="text-sm font-semibold text-pink">About this wine</Link>
+                </div>
               </div>
             </div>
+            {pairing && <FoodIdeas cellarId={item.id} />}
             <section className="panel p-6">
               <CellarForm initial={item} submitLabel="Save" busy={saving} onSubmit={(d) => void save(d)}>
                 <Button type="button" variant="ghost" className="h-12 rounded-full" onClick={() => setConfirming(true)}>

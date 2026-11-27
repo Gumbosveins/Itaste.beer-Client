@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { OrderButton } from '../components/Ordering'
 import { TopBar } from '../components/ui'
 import { useAuth } from '../lib/account'
 import { isWine } from '../lib/brand'
@@ -62,6 +63,7 @@ export default function MyList() {
               <li key={`${wine.id}${wine.blindRoom ?? ''}`} className="flex flex-wrap items-center gap-4 rounded-3xl border border-line bg-white p-4">
                 {isMystery(wine) ? <MysteryWine wine={wine} /> : <KnownWine wine={wine} />}
                 <span className="flex flex-wrap items-center gap-2">
+                  {!isMystery(wine) && <OrderButton beverageId={wine.id} showPrice={false} />}
                   {!isMystery(wine) && (
                     <a href={vivinoUrl(wine)} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold transition hover:border-muted">
                       Vivino

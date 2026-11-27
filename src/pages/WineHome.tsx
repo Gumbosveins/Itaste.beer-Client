@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { stats } from '../lib/api'
 import { hasTasterSession, readSession } from '../lib/session'
 import { useMyList } from '../lib/myList'
-import { firstName, useAuth } from '../lib/account'
+import { firstName, hasFeature, useAuth } from '../lib/account'
 import type { TopBeer } from '../lib/types'
 
 const CELLAR_SIZE = 5
@@ -45,6 +45,7 @@ export default function WineHome() {
         <nav className="flex flex-wrap items-center gap-1 text-[15px] font-medium">
           <Link to="/howitworks" className="px-4 py-3 hover:text-pink">How it works</Link>
           <Link to="/cellar" className="px-4 py-3 hover:text-pink">My cellar</Link>
+          {auth.status === 'signedIn' && hasFeature(auth.account, 'ordering') && <Link to="/suppliers" className="px-4 py-3 hover:text-pink">Suppliers</Link>}
           <Link to="/list" className="px-4 py-3 hover:text-pink">My list{myList.length > 0 ? ` (${myList.length})` : ''}</Link>
           <Link to="/top" className="px-4 py-3 hover:text-pink">Top wines</Link>
           <Link to="/opendashboard" className="px-4 py-3 hover:text-pink">TV dashboard</Link>
