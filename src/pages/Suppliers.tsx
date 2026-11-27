@@ -10,11 +10,13 @@ import {
   formatCounts,
   formatMoney,
   sortOffers,
+  stockText,
   unitLabel,
   type Offer,
   type OfferSort,
   type Supplier,
   type SupplierSummary,
+  vintageText,
 } from '../lib/offers'
 
 /** Only the ordering beta sees suppliers; everyone else lands on the cellar */
@@ -132,7 +134,7 @@ function SupplierPage() {
               </dl>
             </div>
             <div className="relative mx-auto flex max-w-6xl items-end gap-5 overflow-x-auto px-4 pb-6 sm:px-6" aria-hidden>
-              {[{ format: 'Bottle', litres: 0.75 }, ...formats].map((f) => (
+              {(formats.some((f) => f.format === 'Bottle') ? formats : [{ format: 'Bottle', litres: 0.75 }, ...formats]).map((f) => (
                 <div key={f.format} className="flex shrink-0 flex-col items-center gap-2">
                   <BottleSize litres={f.litres} className={`h-28 w-14 ${f.format === 'Bottle' ? 'text-foam/10' : 'text-foam/25'}`} />
                   <span className="text-[11px] uppercase tracking-[0.12em] text-foam/50">{f.format}</span>
@@ -156,12 +158,12 @@ function SupplierPage() {
                     <circle cx="11" cy="11" r="7" />
                     <path d="M20 20l-3.5-3.5" />
                   </svg>
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Château, vintage or appellation" className="min-w-0 flex-1 bg-transparent outline-none" />
+                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Wine, producer or vintage" className="min-w-0 flex-1 bg-transparent outline-none" />
                 </label>
                 <label className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm">
                   <span className="sr-only text-muted sm:not-sr-only">Sort</span>
                   <select value={sort} onChange={(e) => setSort(e.target.value as OfferSort)} className="bg-transparent font-semibold outline-none">
-                    {SORTS.map((s) => (
+                    {SORTS.filter((s) => s.id !== 'score' || supplier.scoreSource).map((s) => (
                       <option key={s.id} value={s.id}>{s.label}</option>
                     ))}
                   </select>
@@ -178,7 +180,7 @@ function SupplierPage() {
               ))}
             </ul>
             {shown.length === 0 && <p className="py-12 text-center text-muted">Nothing matches. Try another format or search.</p>}
-            {supplier.priceTerms && <p className="mt-6 max-w-3xl text-xs text-muted">{supplier.priceTerms} Scores from {supplier.scoreSource ?? 'the supplier'}.</p>}
+            {supplier.priceTerms && <p className="mt-6 max-w-3xl text-xs text-muted">{supplier.priceTerms}{supplier.scoreSource ? ` Scores from ${supplier.scoreSource}.` : ''}</p>}
           </main>
         </>
       )}
@@ -216,7 +218,7 @@ function OfferCard({ offer, onOrder }: { offer: Offer; onOrder: () => void }) {
     <li className="group flex flex-col overflow-hidden rounded-[26px] border border-line bg-white transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(42,14,22,0.12)]">
       <div className="relative flex h-44 items-end justify-between bg-gradient-to-b from-[#f3ece3] to-white px-5 pb-3 pt-5">
         <div className="z-[1]">
-          <div className="font-display text-6xl leading-none text-cellar">{offer.vintage}</div>
+          <div className="font-display text-6xl leading-none text-cellar">{vintageText(offer.vintage)}</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <FormatBadge offer={offer} />
           </div>
@@ -235,7 +237,7 @@ function OfferCard({ offer, onOrder }: { offer: Offer; onOrder: () => void }) {
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span className="rounded-full bg-foam px-2.5 py-1 font-semibold text-ink">{caseLabel(offer)}{offer.caseType ? ` · ${offer.caseType}` : ''}</span>
-          <span>{offer.casesAvailable} available</span>
+          {stockText(offer) && <span>{stockText(offer)}</span>}
           <ScoreBadge score={offer.score} source={offer.supplier.scoreSource} />
         </div>
         <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-4">

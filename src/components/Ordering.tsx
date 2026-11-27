@@ -9,12 +9,15 @@ import {
   formatLitres,
   formatMoney,
   formatUnit,
+  inBond,
   mailtoLink,
   orderEmail,
+  stockText,
   unitLabel,
   useOfferIndex,
   type Offer,
   type Order,
+  vintageText,
 } from '../lib/offers'
 
 /** A Bordeaux bottle drawn to scale, so a Melchior towers over a magnum */
@@ -246,8 +249,8 @@ function OrderForm({ offers, offer, cases, note, busy, onSelect, onCases, onNote
                   <input type="radio" name="offer" checked={o.id === offer.id} onChange={() => onSelect(o.id)} className="sr-only" />
                   <BottleSize litres={o.litres} className="h-9 w-4 shrink-0 text-cellar" />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{o.vintage} · {o.format} · {caseLabel(o)}</span>
-                    <span className="block text-xs text-muted">{o.supplier.name} · {o.casesAvailable} available</span>
+                    <span className="block font-semibold">{vintageText(o.vintage)} · {o.format} · {caseLabel(o)}</span>
+                    <span className="block text-xs text-muted">{[o.supplier.name, stockText(o)].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className="text-right font-semibold">{formatMoney(o.price, o.currency)}</span>
                 </label>
@@ -264,12 +267,12 @@ function OrderForm({ offers, offer, cases, note, busy, onSelect, onCases, onNote
               <span className="w-10 text-center font-serif text-3xl font-semibold" aria-live="polite">{cases}</span>
               <Stepper label="One more" disabled={cases >= offer.casesAvailable} onClick={() => onCases(cases + 1)}>+</Stepper>
             </div>
-            <div className="mt-1 text-xs text-muted">{offer.casesAvailable} available · {formatMoney(offer.price, offer.currency)} per {unitLabel(offer)}</div>
+            <div className="mt-1 text-xs text-muted">{[stockText(offer), `${formatMoney(offer.price, offer.currency)} per ${unitLabel(offer)}`].filter(Boolean).join(' · ')}</div>
           </div>
           <div className="text-right">
             <div className="text-sm text-muted">Total</div>
             <div className="font-display text-4xl leading-none">{formatMoney(total, offer.currency)}</div>
-            <div className="mt-1 text-xs text-muted">{formatMoney(offer.pricePerUnit, offer.currency)} per {formatUnit(offer)} · in bond</div>
+            <div className="mt-1 text-xs text-muted">{formatMoney(offer.pricePerUnit, offer.currency)} per {formatUnit(offer)}{inBond(offer) ? ' · in bond' : ''}</div>
           </div>
         </div>
 
@@ -289,7 +292,7 @@ function OrderForm({ offers, offer, cases, note, busy, onSelect, onCases, onNote
           Request {cases} {offer.unitsPerCase > 1 ? (cases === 1 ? 'case' : 'cases') : cases === 1 ? formatUnit(offer) : `${formatUnit(offer)}s`}
         </Button>
         <p className="text-center text-xs text-muted">
-          Nothing is charged. We save the request and you send it to {offer.supplier.name} in one tap. Prices are in bond, before duty, VAT and shipping.
+          Nothing is charged. We save the request and you send it to {offer.supplier.name} in one tap. {inBond(offer) ? 'Prices are in bond, before duty, VAT and shipping.' : `${offer.supplier.name} confirms stock and the final price.`}
         </p>
       </div>
     </>
@@ -305,7 +308,7 @@ function OfferHero({ offer }: { offer: Offer }) {
       </div>
       <div className="relative min-w-0 flex-1">
         <div className="text-sm text-foam/70">{offer.winery ?? offer.listedName}</div>
-        <div className="font-display text-6xl leading-none">{offer.vintage}</div>
+        <div className="font-display text-6xl leading-none">{vintageText(offer.vintage)}</div>
         <div className="mt-1 truncate font-serif text-xl">{offer.wine ?? offer.listedName}</div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-foam/15 px-3 py-1 text-xs font-semibold">{offer.format} · {caseLabel(offer)}{offer.caseType ? ` · ${offer.caseType}` : ''}</span>
@@ -327,7 +330,7 @@ function OrderDone({ order, onClose }: { order: Order; onClose: () => void }) {
       </span>
       <h2 className="font-display text-4xl leading-none">Order request saved</h2>
       <p className="max-w-sm text-muted">
-        {order.cases} × {order.offer.vintage} {order.offer.listedName} {order.offer.format}, {formatMoney(order.total, order.currency)} in bond. Send it to {order.offer.supplier.name} to confirm stock and shipping.
+        {order.cases} × {vintageText(order.offer.vintage)} {order.offer.listedName} {order.offer.format}, {formatMoney(order.total, order.currency)}{inBond(order.offer) ? ' in bond' : ''}. Send it to {order.offer.supplier.name} to confirm stock and shipping.
       </p>
       {mail.to && (
         <a href={mailtoLink(mail)} className="inline-flex min-h-14 items-center gap-2 rounded-full bg-pink px-8 text-base font-semibold text-white transition hover:bg-pink-dark">

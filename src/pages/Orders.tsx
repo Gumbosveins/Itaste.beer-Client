@@ -5,7 +5,7 @@ import { BottleSize } from '../components/Ordering'
 import { RequireSignIn } from '../components/RequireSignIn'
 import { Spinner, TopBar } from '../components/ui'
 import { accountApi, hasFeature, type Account } from '../lib/account'
-import { caseLabel, formatMoney, mailtoLink, orderEmail, type Order } from '../lib/offers'
+import { caseLabel, formatMoney, mailtoLink, orderEmail, vintageText, type Order } from '../lib/offers'
 
 export default function Orders() {
   return (
@@ -56,7 +56,7 @@ function OrdersPage({ account }: { account: Account }) {
                 </span>
                 <span className="min-w-0 flex-[1_1_220px]">
                   <span className="block text-sm text-muted">{o.offer.supplier.name} · {new Date(o.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                  <span className="block font-serif text-2xl font-semibold leading-tight">{o.offer.vintage} {o.offer.winery ?? o.offer.listedName}</span>
+                  <span className="block font-serif text-2xl font-semibold leading-tight">{vintageText(o.offer.vintage)} {o.offer.winery ?? o.offer.listedName}</span>
                   <span className="block text-sm">{o.cases} × {o.offer.format} ({caseLabel(o.offer)}) · {formatMoney(o.total, o.currency)}</span>
                   {o.note && <span className="mt-1 block text-sm text-muted">{o.note}</span>}
                 </span>

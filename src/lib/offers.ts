@@ -90,6 +90,19 @@ export function formatMoney(amount: number, currency: string): string {
   }
 }
 
+/** What a supplier sends as stock when it does not publish stock levels */
+export const OPEN_STOCK = 999
+
+/** "2019", or "NV" for a wine without a vintage (sent as 0) */
+export const vintageText = (vintage: number): string => (vintage > 0 ? String(vintage) : 'NV')
+
+/** "2 available", or null when the supplier does not publish stock */
+export const stockText = (offer: Pick<Offer, 'casesAvailable'>): string | null =>
+  offer.casesAvailable >= OPEN_STOCK ? null : `${offer.casesAvailable} available`
+
+/** Merchants abroad quote in bond; Icelandic importers quote their krónur list price */
+export const inBond = (offer: Pick<Offer, 'currency'>): boolean => offer.currency !== 'ISK'
+
 /** "1.5 L", "18 L" */
 export const formatLitres = (litres: number | null): string => (litres === null ? '' : `${Number(litres.toFixed(2))} L`)
 
@@ -132,7 +145,7 @@ export function filterOffers(offers: readonly Offer[], format: string | null, qu
   return offers.filter(
     (o) =>
       (!format || o.format === format) &&
-      (!q || `${o.winery ?? ''} ${o.wine ?? ''} ${o.listedName} ${o.vintage} ${o.region ?? ''}`.toLowerCase().includes(q)),
+      (!q || `${o.winery ?? ''} ${o.wine ?? ''} ${o.listedName} ${vintageText(o.vintage)} ${o.region ?? ''}`.toLowerCase().includes(q)),
   )
 }
 
@@ -154,16 +167,17 @@ export function orderEmail(order: Order, from: string | null): { to: string; sub
     '',
     'I would like to order from your list:',
     '',
-    `${o.vintage} ${o.listedName}, ${o.format} (${caseLabel(o)}${o.caseType ? ` ${o.caseType}` : ''})`,
+    `${vintageText(o.vintage)} ${o.listedName}, ${o.format} (${caseLabel(o)}${o.caseType ? ` ${o.caseType}` : ''})`,
     `${order.cases} × ${formatMoney(order.pricePerCase, order.currency)} = ${formatMoney(order.total, order.currency)} (${unitLabel(o)}, as listed)`,
   ]
   if (order.note) {
     lines.push('', order.note)
   }
-  lines.push('', 'Please confirm availability, shipping to Iceland and the final price.', '', 'Best regards,', from ?? '')
+  const delivery = inBond(o) ? 'shipping to Iceland' : 'delivery'
+  lines.push('', `Please confirm availability, ${delivery} and the final price.`, '', 'Best regards,', from ?? '')
   return {
     to: order.supplierEmail ?? '',
-    subject: `Order: ${o.vintage} ${o.listedName} ${o.format} × ${order.cases}`,
+    subject: `Order: ${vintageText(o.vintage)} ${o.listedName} ${o.format} × ${order.cases}`,
     body: lines.join('\n'),
   }
 }

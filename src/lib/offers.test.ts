@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bottleScale, caseLabel, filterOffers, formatCounts, formatMoney, orderEmail, sortOffers, type Offer, type Order } from './offers'
+import { OPEN_STOCK, bottleScale, caseLabel, filterOffers, formatCounts, formatMoney, inBond, orderEmail, sortOffers, stockText, vintageText, type Offer, type Order } from './offers'
 
 const offer = (id: number, extra: Partial<Offer> = {}): Offer => ({
   id,
@@ -77,5 +77,22 @@ describe('orderEmail', () => {
     expect(mail.body).toContain('2 × £1,275 = £2,550 (case of 3, as listed)')
     expect(orderEmail({ ...order, offer: offer(2, { unitsPerCase: 1 }) }, null).body).toContain('(magnum, as listed)')
     expect(mail.body).toContain('For a wedding')
+  })
+})
+
+describe('Icelandic supplier lines', () => {
+  it('shows NV for a wine without a vintage', () => {
+    expect(vintageText(0)).toBe('NV')
+    expect(vintageText(2019)).toBe('2019')
+  })
+
+  it('hides the stock count when the supplier does not publish stock', () => {
+    expect(stockText({ casesAvailable: OPEN_STOCK })).toBeNull()
+    expect(stockText({ casesAvailable: 2 })).toBe('2 available')
+  })
+
+  it('quotes krónur prices outside bond', () => {
+    expect(inBond({ currency: 'ISK' })).toBe(false)
+    expect(inBond({ currency: 'GBP' })).toBe(true)
   })
 })
