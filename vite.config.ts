@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { wineHtml } from './shareHtml'
@@ -19,6 +19,11 @@ function wineIndex(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), wineIndex()],
+export default defineConfig(({ mode }) => {
+  // Account calls go to /api on the site itself so the session cookie is first party; Caddy does this in production
+  const api = loadEnv(mode, '.', '').VITE_API_URL || 'http://localhost:5082'
+  return {
+    plugins: [react(), tailwindcss(), wineIndex()],
+    server: { proxy: { '/api': { target: api, changeOrigin: true } } },
+  }
 })

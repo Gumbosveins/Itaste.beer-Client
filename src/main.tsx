@@ -7,6 +7,12 @@ import { applyBrand, isWine } from './lib/brand'
 import Home from './pages/Home'
 import WineHome from './pages/WineHome'
 import MyList from './pages/MyList'
+import SignIn from './pages/SignIn'
+import Cellar from './pages/Cellar'
+import CellarAdd from './pages/CellarAdd'
+import CellarEdit from './pages/CellarEdit'
+import AccountPage from './pages/AccountPage'
+import Privacy from './pages/Privacy'
 import How from './pages/How'
 import CreateRoom from './pages/CreateRoom'
 import RoomSetup from './pages/RoomSetup'
@@ -36,6 +42,16 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/beer/:beerId" element={<BeerStats />} />
         <Route path="/wine/:beerId" element={<BeerStats />} />
         <Route path="/list" element={<MyList />} />
+        {isWine && (
+          <>
+            <Route path="/signin" element={<SignIn />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/cellar" element={<Cellar />} />
+            <Route path="/cellar/add" element={<CellarAdd />} />
+            <Route path="/cellar/:id" element={<CellarEdit />} />
+          </>
+        )}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

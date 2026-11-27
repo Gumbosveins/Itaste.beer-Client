@@ -1,5 +1,7 @@
 import { Link } from 'react-router'
 import { TopBar } from '../components/ui'
+import { useAuth } from '../lib/account'
+import { isWine } from '../lib/brand'
 import { isMystery, removeFromMyList, useMyList, vivinoUrl, type ListWine } from '../lib/myList'
 
 function KnownWine({ wine }: { wine: ListWine }) {
@@ -32,6 +34,7 @@ function MysteryWine({ wine }: { wine: ListWine }) {
 
 export default function MyList() {
   const list = useMyList()
+  const signedIn = useAuth().status === 'signedIn'
 
   return (
     <div className="min-h-screen bg-foam">
@@ -39,7 +42,10 @@ export default function MyList() {
       <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-16 pt-8 sm:px-6">
         <div>
           <h1 className="font-display text-5xl leading-none sm:text-6xl">My list</h1>
-          <p className="mt-3 text-muted">Wines you want to remember. Saved in this browser only.</p>
+          <p className="mt-3 text-muted">
+            Wines you want to remember.{' '}
+            {signedIn ? 'Saved to your account.' : !isWine ? 'Saved in this browser only.' : <>Saved in this browser only. <Link to="/signin?next=/list" className="font-semibold text-pink">Sign in</Link> to keep it everywhere.</>}
+          </p>
         </div>
 
         {list.length === 0 ? (
@@ -63,7 +69,7 @@ export default function MyList() {
                   )}
                   <button
                     type="button"
-                    onClick={() => removeFromMyList(wine)}
+                    onClick={() => void removeFromMyList(wine)}
                     aria-label={`Remove ${isMystery(wine) ? 'mystery wine' : wine.name} from my list`}
                     className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-foam hover:text-ink"
                   >

@@ -11,9 +11,9 @@ export function MyListButton({ wine, className = '' }: MyListButtonProps) {
   const list = useMyList()
   const saved = list.some((w) => sameEntry(w, wine))
 
-  const toggle = () => {
-    if (!toggleMyList(wine)) {
-      toast.error('This browser will not save your list, try leaving private mode')
+  const toggle = async () => {
+    if (!(await toggleMyList(wine))) {
+      toast.error('Could not save your list, try again')
       return
     }
     if (!saved) {
@@ -25,7 +25,7 @@ export function MyListButton({ wine, className = '' }: MyListButtonProps) {
     <button
       type="button"
       aria-pressed={saved}
-      onClick={toggle}
+      onClick={() => void toggle()}
       className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition ${saved ? 'border-pink bg-pink text-white' : 'border-line bg-white text-ink hover:border-muted'} ${className}`}
     >
       <svg width="16" height="16" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>

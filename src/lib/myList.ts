@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react'
+import { accountApi, AUTH_EVENT, currentAccount, ensureAuth, type SavedWineEntry } from './account'
 
-// A personal shopping list of wines. There are no accounts, so it lives in this browser only.
+// A personal shopping list of wines. Signed out it lives in this browser; signed in it lives on the account,
+// and whatever was in the browser moves onto the account at sign in.
 
 export interface ListWine {
   id: number
@@ -9,6 +11,8 @@ export interface ListWine {
   vintage: string | null
   image: string | null
   addedAt: string
+  /** Server row id when the list lives on the account */
+  entryId?: number
   /** Room code of a blind tasting; the wine stays a mystery on the list until that tasting ends */
   blindRoom?: string | null
 }
@@ -78,7 +82,7 @@ function readRaw(): string | null {
 let cachedRaw: string | null | undefined
 let cachedList: ListWine[] = []
 
-function snapshot(): ListWine[] {
+function localSnapshot(): ListWine[] {
   const raw = readRaw()
   if (raw !== cachedRaw) {
     cachedRaw = raw
@@ -87,21 +91,7 @@ function snapshot(): ListWine[] {
   return cachedList
 }
 
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener('storage', onChange)
-  window.addEventListener(CHANGE_EVENT, onChange)
-  return () => {
-    window.removeEventListener('storage', onChange)
-    window.removeEventListener(CHANGE_EVENT, onChange)
-  }
-}
-
-/** Saves the toggle; returns false when the browser will not store it (private mode) */
-export function toggleMyList(wine: NewListWine): boolean {
-  return write(toggleWine(snapshot(), wine))
-}
-
-function write(list: ListWine[]): boolean {
+function writeLocal(list: ListWine[]): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
   } catch {
@@ -111,18 +101,125 @@ function write(list: ListWine[]): boolean {
   return true
 }
 
-/** Called by the taster room when a blind tasting is over */
-export function revealBlindRoom(roomCode: string): void {
-  const list = snapshot()
-  if (list.some((w) => w.blindRoom === roomCode)) {
-    write(revealBlind(list, roomCode))
+function clearLocal(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // nothing stored
   }
 }
 
-export function removeFromMyList(entry: Pick<ListWine, 'id' | 'blindRoom'>): void {
-  write(snapshot().filter((w) => !sameEntry(w, entry)))
+// The account list, loaded once per signed in account
+
+const EMPTY: ListWine[] = []
+let serverList: ListWine[] = EMPTY
+let serverFor: string | null = null
+
+export const fromEntry = (e: SavedWineEntry): ListWine => ({
+  id: e.beverageId,
+  entryId: e.id,
+  name: e.name ?? '',
+  maker: e.maker ?? '',
+  vintage: e.vintage,
+  image: e.image,
+  addedAt: e.addedAt,
+  blindRoom: e.blindRoom,
+})
+
+function setServer(entries: SavedWineEntry[]): void {
+  serverList = entries.map(fromEntry)
+  window.dispatchEvent(new Event(CHANGE_EVENT))
+}
+
+async function syncAccount(): Promise<void> {
+  const account = currentAccount()
+  if (!account) {
+    serverFor = null
+    serverList = EMPTY
+    return
+  }
+  if (serverFor === account.id) {
+    return
+  }
+  serverFor = account.id
+  const local = localSnapshot()
+  try {
+    if (local.length > 0) {
+      setServer(await accountApi.importList(local.map((w) => ({ beverageId: w.id, blindRoom: w.blindRoom ?? null }))))
+      clearLocal()
+    } else {
+      setServer(await accountApi.list())
+    }
+  } catch {
+    serverFor = null
+  }
+}
+
+function snapshot(): ListWine[] {
+  return currentAccount() ? serverList : localSnapshot()
+}
+
+function subscribe(onChange: () => void): () => void {
+  const onAuth = () => {
+    void syncAccount()
+    onChange()
+  }
+  ensureAuth()
+  void syncAccount()
+  window.addEventListener('storage', onChange)
+  window.addEventListener(CHANGE_EVENT, onChange)
+  window.addEventListener(AUTH_EVENT, onAuth)
+  return () => {
+    window.removeEventListener('storage', onChange)
+    window.removeEventListener(CHANGE_EVENT, onChange)
+    window.removeEventListener(AUTH_EVENT, onAuth)
+  }
+}
+
+/** Saves the toggle; false when it could not be saved (private mode, or the server said no) */
+export async function toggleMyList(wine: NewListWine): Promise<boolean> {
+  if (!currentAccount()) {
+    return writeLocal(toggleWine(localSnapshot(), wine))
+  }
+  try {
+    const existing = serverList.find((w) => sameEntry(w, wine))
+    if (existing?.entryId !== undefined) {
+      await accountApi.removeFromList(existing.entryId)
+      setServer(await accountApi.list())
+    } else {
+      setServer(await accountApi.saveToList(wine.id, wine.blindRoom ?? null))
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Called by the taster room when a blind tasting is over */
+export function revealBlindRoom(roomCode: string): void {
+  if (currentAccount()) {
+    // The server reveals finished rooms whenever the list is read
+    if (serverList.some((w) => w.blindRoom === roomCode)) {
+      void accountApi.list().then(setServer, () => undefined)
+    }
+    return
+  }
+  const list = localSnapshot()
+  if (list.some((w) => w.blindRoom === roomCode)) {
+    writeLocal(revealBlind(list, roomCode))
+  }
+}
+
+export async function removeFromMyList(entry: Pick<ListWine, 'id' | 'blindRoom' | 'entryId'>): Promise<void> {
+  if (currentAccount() && entry.entryId !== undefined) {
+    await accountApi.removeFromList(entry.entryId)
+    serverList = serverList.filter((w) => w.entryId !== entry.entryId)
+    window.dispatchEvent(new Event(CHANGE_EVENT))
+    return
+  }
+  writeLocal(localSnapshot().filter((w) => !sameEntry(w, entry)))
 }
 
 export function useMyList(): ListWine[] {
-  return useSyncExternalStore(subscribe, snapshot, () => [])
+  return useSyncExternalStore(subscribe, snapshot, () => EMPTY)
 }

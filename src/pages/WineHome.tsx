@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { stats } from '../lib/api'
 import { hasTasterSession, readSession } from '../lib/session'
 import { useMyList } from '../lib/myList'
+import { firstName, useAuth } from '../lib/account'
 import type { TopBeer } from '../lib/types'
 
 const CELLAR_SIZE = 5
@@ -21,6 +22,7 @@ export default function WineHome() {
   const [code, setCode] = useState('')
   const [cellar, setCellar] = useState<TopBeer[]>([])
   const myList = useMyList()
+  const auth = useAuth()
 
   useEffect(() => {
     stats
@@ -42,10 +44,16 @@ export default function WineHome() {
         </Link>
         <nav className="flex flex-wrap items-center gap-1 text-[15px] font-medium">
           <Link to="/howitworks" className="px-4 py-3 hover:text-pink">How it works</Link>
+          <Link to="/cellar" className="px-4 py-3 hover:text-pink">My cellar</Link>
           <Link to="/list" className="px-4 py-3 hover:text-pink">My list{myList.length > 0 ? ` (${myList.length})` : ''}</Link>
           <Link to="/top" className="px-4 py-3 hover:text-pink">Top wines</Link>
           <Link to="/opendashboard" className="px-4 py-3 hover:text-pink">TV dashboard</Link>
           <a href="https://itaste.beer" className="px-4 py-3 hover:text-pink">Tasting beer?</a>
+          {auth.status === 'signedIn' ? (
+            <Link to="/account" className="px-4 py-3 hover:text-pink">{firstName(auth.account)}</Link>
+          ) : (
+            <Link to="/signin" className="px-4 py-3 hover:text-pink">Sign in</Link>
+          )}
           <Link to="/create" className="rounded-full bg-ink px-5 py-3 font-semibold text-foam transition hover:bg-black">Host a tasting</Link>
         </nav>
       </header>
@@ -176,7 +184,7 @@ export default function WineHome() {
           iTaste.wine, sister of <a href="https://itaste.beer" className="underline">itaste.beer</a>. Please enjoy responsibly.
         </span>
         <span>
-          Wine data courtesy of Vivino · <a className="underline" href="mailto:gumbosveins@gmail.com">gumbosveins@gmail.com</a>
+          Wine data courtesy of Vivino · <Link to="/privacy" className="underline">Privacy</Link> · <a className="underline" href="mailto:gumbosveins@gmail.com">gumbosveins@gmail.com</a>
         </span>
       </footer>
     </div>

@@ -17,7 +17,6 @@ export function WineSearch({ excludeIds, onAdd, busyId = null }: WineSearchProps
   const [results, setResults] = useState<WineSearchResult[]>([])
   const [searching, setSearching] = useState(false)
   const [searched, setSearched] = useState(false)
-  const [picked, setPicked] = useState<Record<number, number>>({})
   const [saving, setSaving] = useState<number | null>(null)
 
   const search = async (e: FormEvent) => {
@@ -30,7 +29,6 @@ export function WineSearch({ excludeIds, onAdd, busyId = null }: WineSearchProps
     setSearching(true)
     try {
       setResults(await wines.search(q))
-      setPicked({})
       setSearched(true)
     } catch (error) {
       toast.error(errorMessage(error))
@@ -73,73 +71,102 @@ export function WineSearch({ excludeIds, onAdd, busyId = null }: WineSearchProps
       {searching && <div className="flex justify-center text-pink"><Spinner className="h-8 w-8" /></div>}
       {!searching && searched && results.length === 0 && <p className="text-center text-muted">No wines found. Try the winery and the wine name.</p>}
       {!searching && results.length > 0 && (
-        <ul className="space-y-3">
-          {results.map((wine) => {
-            const vintageId = picked[wine.wineId] ?? mostRated(wine)?.id
-            const added = vintageId !== undefined && excludeIds.has(wineBeverageId(vintageId))
-            const busy = vintageId !== undefined && (saving === vintageId || busyId === wineBeverageId(vintageId))
-            const colors = typeColors(wine.type)
-            return (
-              <li key={wine.wineId} className="flex flex-wrap items-center gap-5 rounded-3xl border border-line bg-white p-4 sm:pr-6">
-                <div className="flex h-36 w-24 shrink-0 items-center justify-center rounded-2xl bg-white">
-                  {wine.image ? <img src={wine.image} alt="" className="bottle h-32 w-auto" loading="lazy" /> : <span className="text-xs text-muted">No photo</span>}
-                </div>
-                <div className="min-w-0 flex-[1_1_260px] space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${colors}`}>{wine.type}</span>
-                    <span>{[wine.region, wine.country].filter(Boolean).join(', ')}</span>
-                  </div>
-                  <div>
-                    <div className="text-sm text-muted">{wine.winery}</div>
-                    <div className="font-serif text-3xl font-semibold leading-tight">{wine.name}</div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
-                    {wine.rating > 0 && (
-                      <span className="flex items-center gap-1.5 font-semibold text-ink">
-                        <StarIcon />
-                        {wine.rating.toFixed(1)}
-                        <span className="font-normal text-muted">({formatCount(wine.ratingsCount)})</span>
-                      </span>
-                    )}
-                    {wine.grapes && <span>{wine.grapes}</span>}
-                    {wine.alcohol > 0 && <span>{wine.alcohol}%</span>}
-                  </div>
-                  {wine.vintages.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Vintage of ${wine.name}`}>
-                      <span className="mr-1 text-xs text-muted">Vintage</span>
-                      {wine.vintages.map((v) => {
-                        const on = v.id === vintageId
-                        return (
-                          <button
-                            key={v.id}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => setPicked((current) => ({ ...current, [wine.wineId]: v.id }))}
-                            className={`h-9 rounded-[10px] border px-3 text-[13px] font-semibold transition ${on ? 'border-pink bg-pink text-white' : 'border-line bg-white hover:border-muted'}`}
-                          >
-                            {vintageLabel(v.year)}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
-                <Button
-                  variant={added ? 'ghost' : 'dark'}
-                  className="h-12 min-w-28 rounded-full"
-                  busy={busy}
-                  disabled={added || vintageId === undefined}
-                  onClick={() => vintageId !== undefined && void add(wine, vintageId)}
-                >
-                  {added ? 'Added' : 'Add'}
-                </Button>
-              </li>
-            )
-          })}
-        </ul>
+        <WineResultList
+          results={results}
+          actionLabel="Add"
+          isDone={(vintageId) => excludeIds.has(wineBeverageId(vintageId))}
+          busyVintageId={saving ?? (busyId !== null ? -busyId : null)}
+          onPick={(wine, vintageId) => void add(wine, vintageId)}
+        />
       )}
     </div>
   )
+}
+
+interface WineResultListProps {
+  results: WineSearchResult[]
+  actionLabel: string
+  doneLabel?: string
+  /** Picks this year when a wine has it, e.g. the year read off a label */
+  preferredYear?: string | null
+  isDone?: (vintageId: number) => boolean
+  busyVintageId?: number | null
+  onPick: (wine: WineSearchResult, vintageId: number) => void
+}
+
+/** Vivino results with a vintage picker and one action per wine */
+export function WineResultList({ results, actionLabel, doneLabel = 'Added', preferredYear = null, isDone = () => false, busyVintageId = null, onPick }: WineResultListProps) {
+  const [picked, setPicked] = useState<Record<number, number>>({})
+  return (
+    <ul className="space-y-3">
+      {results.map((wine) => {
+        const vintageId = picked[wine.wineId] ?? defaultVintage(wine, preferredYear)?.id
+        const added = vintageId !== undefined && isDone(vintageId)
+        const busy = vintageId !== undefined && busyVintageId === vintageId
+        const colors = typeColors(wine.type)
+        return (
+          <li key={wine.wineId} className="flex flex-wrap items-center gap-5 rounded-3xl border border-line bg-white p-4 sm:pr-6">
+            <div className="flex h-36 w-24 shrink-0 items-center justify-center rounded-2xl bg-white">
+              {wine.image ? <img src={wine.image} alt="" className="bottle h-32 w-auto" loading="lazy" /> : <span className="text-xs text-muted">No photo</span>}
+            </div>
+            <div className="min-w-0 flex-[1_1_260px] space-y-2">
+              <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${colors}`}>{wine.type}</span>
+                <span>{[wine.region, wine.country].filter(Boolean).join(', ')}</span>
+              </div>
+              <div>
+                <div className="text-sm text-muted">{wine.winery}</div>
+                <div className="font-serif text-3xl font-semibold leading-tight">{wine.name}</div>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
+                {wine.rating > 0 && (
+                  <span className="flex items-center gap-1.5 font-semibold text-ink">
+                    <StarIcon />
+                    {wine.rating.toFixed(1)}
+                    <span className="font-normal text-muted">({formatCount(wine.ratingsCount)})</span>
+                  </span>
+                )}
+                {wine.grapes && <span>{wine.grapes}</span>}
+                {wine.alcohol > 0 && <span>{wine.alcohol}%</span>}
+              </div>
+              {wine.vintages.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Vintage of ${wine.name}`}>
+                  <span className="mr-1 text-xs text-muted">Vintage</span>
+                  {wine.vintages.map((v) => {
+                    const on = v.id === vintageId
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setPicked((current) => ({ ...current, [wine.wineId]: v.id }))}
+                        className={`h-9 rounded-[10px] border px-3 text-[13px] font-semibold transition ${on ? 'border-pink bg-pink text-white' : 'border-line bg-white hover:border-muted'}`}
+                      >
+                        {vintageLabel(v.year)}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+            <Button
+              variant={added ? 'ghost' : 'dark'}
+              className="h-12 min-w-28 rounded-full"
+              busy={busy}
+              disabled={added || vintageId === undefined}
+              onClick={() => vintageId !== undefined && onPick(wine, vintageId)}
+            >
+              {added ? doneLabel : actionLabel}
+            </Button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function defaultVintage(wine: WineSearchResult, preferredYear: string | null) {
+  return (preferredYear ? wine.vintages.find((v) => v.year === preferredYear) : undefined) ?? mostRated(wine)
 }
 
 /** Default to the year most people have tasted, usually the one on the shelf; NV only when there is no year */

@@ -19,6 +19,13 @@
 	}
 	rewrite @wineSeo /wine{path}
 
+	# Accounts: /api on the site itself goes to the API, so the session cookie is first party (Safari drops third party ones)
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM:https://api.itaste.beer} {
+			header_up Host {upstream_hostport}
+		}
+	}
+
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
 
