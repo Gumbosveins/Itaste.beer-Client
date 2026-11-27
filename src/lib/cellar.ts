@@ -17,6 +17,9 @@ export interface CellarWine extends CellarDetails {
   id: number
   addedAt: string
   wine: Beer
+  /** Bottles drunk from the cellar, and when the last one was */
+  drunk: number
+  lastDrunkAt: string | null
 }
 
 export type DrinkStatus = 'wait' | 'ready' | 'soon' | 'past' | 'unknown'
@@ -60,7 +63,7 @@ export function windowLabel(from: number | null, until: number | null): string |
   return null
 }
 
-export type CellarFilter = 'all' | 'ready' | 'favorites' | 'finished'
+export type CellarFilter = 'all' | 'ready' | 'favorites' | 'drunk'
 
 export function filterCellar(cellar: readonly CellarWine[], filter: CellarFilter, year: number): CellarWine[] {
   switch (filter) {
@@ -68,8 +71,9 @@ export function filterCellar(cellar: readonly CellarWine[], filter: CellarFilter
       return cellar.filter((c) => c.quantity > 0 && ['ready', 'soon'].includes(drinkStatus(c.drinkFrom, c.drinkUntil, year)))
     case 'favorites':
       return cellar.filter((c) => c.favorite)
-    case 'finished':
-      return cellar.filter((c) => c.quantity === 0)
+    case 'drunk':
+      // Wines emptied before drinks were logged count as drunk too
+      return cellar.filter((c) => c.drunk > 0 || c.quantity === 0)
     default:
       return cellar.filter((c) => c.quantity > 0)
   }

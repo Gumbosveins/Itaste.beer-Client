@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { CellarForm } from '../components/CellarForm'
+import { PhotoBatch } from '../components/PhotoBatch'
 import { RequireSignIn } from '../components/RequireSignIn'
 import { WineResultList } from '../components/WineSearch'
 import { Button, Spinner, TopBar } from '../components/ui'
@@ -24,6 +25,7 @@ export default function CellarAdd() {
 function AddWine() {
   const navigate = useNavigate()
   const [picked, setPicked] = useState<Picked | null>(null)
+  const [batch, setBatch] = useState<File[] | null>(null)
   const [saving, setSaving] = useState(false)
 
   const save = async (details: CellarDetails) => {
@@ -50,7 +52,9 @@ function AddWine() {
     <div className="min-h-screen bg-foam">
       <TopBar title="Add wine" />
       <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-20 pt-8 sm:px-6">
-        {picked ? (
+        {batch ? (
+          <PhotoBatch files={batch} onDone={() => navigate('/cellar')} onCancel={() => setBatch(null)} />
+        ) : picked ? (
           <>
             <PickedWine picked={picked} onChange={() => setPicked(null)} />
             <section className="panel p-6">
@@ -58,7 +62,7 @@ function AddWine() {
             </section>
           </>
         ) : (
-          <FindWine onPick={(wine, vintageId) => setPicked({ wine, vintageId })} />
+          <FindWine onPick={(wine, vintageId) => setPicked({ wine, vintageId })} onBatch={setBatch} />
         )}
       </main>
     </div>
@@ -82,7 +86,13 @@ function PickedWine({ picked, onChange }: { picked: Picked; onChange: () => void
 }
 
 /** Photo of the label, or a search by name */
-function FindWine({ onPick }: { onPick: (wine: WineSearchResult, vintageId: number) => void }) {
+interface FindWineProps {
+  onPick: (wine: WineSearchResult, vintageId: number) => void
+  /** Several photos picked at once go to the batch screen */
+  onBatch: (files: File[]) => void
+}
+
+function FindWine({ onPick, onBatch }: FindWineProps) {
   const photoInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState<'photo' | 'search' | null>(null)
@@ -91,9 +101,14 @@ function FindWine({ onPick }: { onPick: (wine: WineSearchResult, vintageId: numb
   const [preview, setPreview] = useState<string | null>(null)
 
   const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+    const files = [...(e.target.files ?? [])]
     e.target.value = ''
+    const file = files[0]
     if (!file) {
+      return
+    }
+    if (files.length > 1) {
+      onBatch(files)
       return
     }
     setBusy('photo')
@@ -145,7 +160,7 @@ function FindWine({ onPick }: { onPick: (wine: WineSearchResult, vintageId: numb
     <>
       <div>
         <h1 className="font-display text-5xl leading-none">Add a wine</h1>
-        <p className="mt-3 text-muted">Take a photo of the label, or search by name.</p>
+        <p className="mt-3 text-muted">Photograph one bottle or a whole case, or search by name.</p>
       </div>
 
       <button
@@ -165,12 +180,12 @@ function FindWine({ onPick }: { onPick: (wine: WineSearchResult, vintageId: numb
               <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
               <circle cx="12" cy="13" r="3.5" />
             </svg>
-            <span className="text-lg font-semibold">Take a photo of the bottle</span>
-            <span className="text-sm text-muted">The label is read for you</span>
+            <span className="text-lg font-semibold">Photograph your bottles</span>
+            <span className="text-sm text-muted">One or many at once, every label is read for you</span>
           </>
         )}
       </button>
-      <input ref={photoInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onPhoto(e)} />
+      <input ref={photoInput} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void onPhoto(e)} />
 
       <form onSubmit={(e) => void search(e)} className="flex h-16 items-center gap-3 rounded-full border border-line bg-white pl-6 pr-2">
         <label className="min-w-0 flex-1">

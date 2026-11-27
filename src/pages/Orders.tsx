@@ -5,6 +5,7 @@ import { BottleSize } from '../components/Ordering'
 import { RequireSignIn } from '../components/RequireSignIn'
 import { Spinner, TopBar } from '../components/ui'
 import { accountApi, hasFeature, type Account } from '../lib/account'
+import { basketEmail } from '../lib/cart'
 import { caseLabel, formatMoney, mailtoLink, orderEmail, vintageText, type Order } from '../lib/offers'
 
 export default function Orders() {
@@ -65,7 +66,7 @@ function OrdersPage({ account }: { account: Account }) {
                     <span className="rounded-full bg-soft px-3 py-1 text-xs font-semibold text-muted">Cancelled</span>
                   ) : (
                     <>
-                      <a href={mailtoLink(orderEmail(o, account.name))} className="min-h-11 content-center rounded-full bg-pink px-4 text-sm font-semibold text-white transition hover:bg-pink-dark">Email</a>
+                      <a href={mailtoLink(emailFor(o, orders ?? [], account.name))} className="min-h-11 content-center rounded-full bg-pink px-4 text-sm font-semibold text-white transition hover:bg-pink-dark">Email</a>
                       <button type="button" onClick={() => void cancel(o)} className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold transition hover:border-muted">Cancel</button>
                     </>
                   )}
@@ -77,4 +78,12 @@ function OrdersPage({ account }: { account: Account }) {
       </main>
     </div>
   )
+}
+
+/** A line ordered from the cart is emailed together with the rest of its basket */
+function emailFor(order: Order, orders: readonly Order[], from: string | null): ReturnType<typeof orderEmail> {
+  if (!order.basketId) {
+    return orderEmail(order, from)
+  }
+  return basketEmail(orders.filter((o) => o.basketId === order.basketId && o.status !== 'Cancelled'), from)
 }

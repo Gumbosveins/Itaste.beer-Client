@@ -75,6 +75,8 @@ export interface Order {
   createdAt: string
   offer: Offer
   supplierEmail: string | null
+  /** Lines ordered together from the cart share one basket */
+  basketId: string | null
 }
 
 /** £4,950 or 12.990 kr. */

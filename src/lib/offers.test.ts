@@ -70,7 +70,7 @@ describe('sorting and filtering', () => {
 
 describe('orderEmail', () => {
   it('writes the order for the supplier', () => {
-    const order: Order = { id: 9, cases: 2, note: 'For a wedding', status: 'Requested', pricePerCase: 1275, total: 2550, currency: 'GBP', createdAt: '', offer: offer(1), supplierEmail: 'wine@example.com' }
+    const order: Order = { id: 9, cases: 2, note: 'For a wedding', status: 'Requested', pricePerCase: 1275, total: 2550, currency: 'GBP', createdAt: '', offer: offer(1), supplierEmail: 'wine@example.com', basketId: null }
     const mail = orderEmail(order, 'Gumbo')
     expect(mail.to).toBe('wine@example.com')
     expect(mail.subject).toBe('Order: 2018 Palmer Magnum × 2')

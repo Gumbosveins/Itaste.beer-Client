@@ -117,6 +117,8 @@ export const accountApi = {
     call<CellarWine>('Cellar', json('POST', { wineId, vintageId, details })),
   updateCellar: (id: number, details: CellarDetails) => call<CellarWine>(`Cellar/${id}`, json('PUT', details)),
   removeFromCellar: (id: number) => call<void>(`Cellar/${id}`, { method: 'DELETE' }),
+  drinkOne: (id: number) => call<CellarWine>(`Cellar/${id}/Drink`, { method: 'POST' }),
+  undrink: (id: number) => call<CellarWine>(`Cellar/${id}/Undrink`, { method: 'POST' }),
   scan: (photo: Blob) => {
     const form = new FormData()
     form.append('photo', photo, 'label.jpg')
@@ -133,6 +135,7 @@ export const accountApi = {
     call<Offer[]>(`Offers?${'beverageId' in by ? `beverageId=${by.beverageId}` : `wineId=${by.wineId}`}`),
   orders: () => call<Order[]>('Orders'),
   order: (offerId: number, cases: number, note: string | null) => call<Order>('Orders', json('POST', { offerId, cases, note })),
+  orderBasket: (lines: { offerId: number; cases: number }[], note: string | null) => call<Order[]>('Orders/Basket', json('POST', { lines, note })),
   cancelOrder: (id: number) => call<void>(`Orders/${id}/Cancel`, { method: 'POST' }),
 
   list: () => call<SavedWineEntry[]>('List'),

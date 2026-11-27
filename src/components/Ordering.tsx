@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
 import { Button, Spinner } from './ui'
-import { accountApi, currentAccount } from '../lib/account'
+import { accountApi } from '../lib/account'
+import { bySupplier, cart, useCart } from '../lib/cart'
 import {
   bottleScale,
   caseLabel,
@@ -10,13 +10,10 @@ import {
   formatMoney,
   formatUnit,
   inBond,
-  mailtoLink,
-  orderEmail,
   stockText,
   unitLabel,
   useOfferIndex,
   type Offer,
-  type Order,
   vintageText,
 } from '../lib/offers'
 
@@ -133,9 +130,7 @@ export function OrderSheet({ by, onClose }: OrderSheetProps) {
   const [offers, setOffers] = useState<Offer[] | null>('offer' in by ? [by.offer] : null)
   const [selected, setSelected] = useState<number | null>('offer' in by ? by.offer.id : null)
   const [cases, setCases] = useState(1)
-  const [note, setNote] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [order, setOrder] = useState<Order | null>(null)
+  const [added, setAdded] = useState<{ offer: Offer; cases: number } | null>(null)
   const beverageId = 'beverageId' in by ? by.beverageId : null
 
   useEffect(() => {
@@ -168,18 +163,12 @@ export function OrderSheet({ by, onClose }: OrderSheetProps) {
 
   const offer = offers?.find((o) => o.id === selected) ?? null
 
-  const submit = async () => {
+  const submit = () => {
     if (!offer) {
       return
     }
-    setBusy(true)
-    try {
-      setOrder(await accountApi.order(offer.id, cases, note.trim() || null))
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Could not save the order')
-    } finally {
-      setBusy(false)
-    }
+    cart.add(offer, cases)
+    setAdded({ offer, cases })
   }
 
   return (
@@ -199,23 +188,20 @@ export function OrderSheet({ by, onClose }: OrderSheetProps) {
         <div className="overflow-y-auto">
           {offers === null && <div className="flex justify-center py-20 text-pink"><Spinner className="h-8 w-8" /></div>}
           {offers?.length === 0 && <p className="px-6 py-16 text-center text-muted">This wine is no longer on a supplier list.</p>}
-          {offer && !order && (
+          {offer && !added && (
             <OrderForm
               offers={offers ?? []}
               offer={offer}
               cases={cases}
-              note={note}
-              busy={busy}
               onSelect={(id) => {
                 setSelected(id)
                 setCases(1)
               }}
               onCases={setCases}
-              onNote={setNote}
-              onSubmit={() => void submit()}
+              onSubmit={submit}
             />
           )}
-          {order && <OrderDone order={order} onClose={onClose} />}
+          {added && <CartAdded offer={added.offer} cases={added.cases} onClose={onClose} />}
         </div>
       </div>
     </div>
@@ -226,15 +212,12 @@ interface OrderFormProps {
   offers: Offer[]
   offer: Offer
   cases: number
-  note: string
-  busy: boolean
   onSelect: (id: number) => void
   onCases: (cases: number) => void
-  onNote: (note: string) => void
   onSubmit: () => void
 }
 
-function OrderForm({ offers, offer, cases, note, busy, onSelect, onCases, onNote, onSubmit }: OrderFormProps) {
+function OrderForm({ offers, offer, cases, onSelect, onCases, onSubmit }: OrderFormProps) {
   const total = offer.price * cases
   return (
     <>
@@ -276,23 +259,11 @@ function OrderForm({ offers, offer, cases, note, busy, onSelect, onCases, onNote
           </div>
         </div>
 
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-ink/80">Note to {offer.supplier.name}</span>
-          <textarea
-            value={note}
-            maxLength={1000}
-            rows={2}
-            onChange={(e) => onNote(e.target.value)}
-            placeholder="Delivery to Reykjavík, any questions"
-            className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-base outline-none transition focus:border-pink focus:ring-4 focus:ring-pink/15"
-          />
-        </label>
-
-        <Button busy={busy} onClick={onSubmit} className="h-14 rounded-full text-base">
-          Request {cases} {offer.unitsPerCase > 1 ? (cases === 1 ? 'case' : 'cases') : cases === 1 ? formatUnit(offer) : `${formatUnit(offer)}s`}
+        <Button onClick={onSubmit} className="h-14 rounded-full text-base">
+          Add {cases} {offer.unitsPerCase > 1 ? (cases === 1 ? 'case' : 'cases') : cases === 1 ? formatUnit(offer) : `${formatUnit(offer)}s`} to cart
         </Button>
         <p className="text-center text-xs text-muted">
-          Nothing is charged. We save the request and you send it to {offer.supplier.name} in one tap. {inBond(offer) ? 'Prices are in bond, before duty, VAT and shipping.' : `${offer.supplier.name} confirms stock and the final price.`}
+          Nothing is charged. Fill the cart, then send {offer.supplier.name} one order for everything. {inBond(offer) ? 'Prices are in bond, before duty, VAT and shipping.' : `${offer.supplier.name} confirms stock and the final price.`}
         </p>
       </div>
     </>
@@ -319,8 +290,9 @@ function OfferHero({ offer }: { offer: Offer }) {
   )
 }
 
-function OrderDone({ order, onClose }: { order: Order; onClose: () => void }) {
-  const mail = orderEmail(order, currentAccount()?.name ?? null)
+function CartAdded({ offer, cases, onClose }: { offer: Offer; cases: number; onClose: () => void }) {
+  const lines = useCart()
+  const supplierCart = bySupplier(lines).find((c) => c.supplier.slug === offer.supplier.slug)
   return (
     <div className="flex flex-col items-center gap-4 px-6 pb-8 pt-14 text-center">
       <span className="flex h-16 w-16 items-center justify-center rounded-full bg-up-soft text-up" aria-hidden>
@@ -328,19 +300,15 @@ function OrderDone({ order, onClose }: { order: Order; onClose: () => void }) {
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
       </span>
-      <h2 className="font-display text-4xl leading-none">Order request saved</h2>
+      <h2 className="font-display text-4xl leading-none">In your cart</h2>
       <p className="max-w-sm text-muted">
-        {order.cases} × {vintageText(order.offer.vintage)} {order.offer.listedName} {order.offer.format}, {formatMoney(order.total, order.currency)}{inBond(order.offer) ? ' in bond' : ''}. Send it to {order.offer.supplier.name} to confirm stock and shipping.
+        {cases} × {vintageText(offer.vintage)} {offer.winery ?? offer.listedName} {offer.format.toLowerCase()}.
+        {supplierCart && ` ${supplierCart.lines.length} ${supplierCart.lines.length === 1 ? 'wine' : 'wines'} from ${offer.supplier.name}, ${formatMoney(supplierCart.total, supplierCart.currency)}.`}
       </p>
-      {mail.to && (
-        <a href={mailtoLink(mail)} className="inline-flex min-h-14 items-center gap-2 rounded-full bg-pink px-8 text-base font-semibold text-white transition hover:bg-pink-dark">
-          Email {order.offer.supplier.name}
-        </a>
-      )}
-      <div className="flex gap-4 text-sm font-semibold">
-        <Link to="/orders" onClick={onClose} className="text-pink hover:text-pink-dark">My orders</Link>
-        <button type="button" onClick={onClose} className="text-muted hover:text-ink">Close</button>
-      </div>
+      <Link to="/cart" onClick={onClose} className="inline-flex min-h-14 items-center gap-2 rounded-full bg-pink px-8 text-base font-semibold text-white transition hover:bg-pink-dark">
+        Go to cart
+      </Link>
+      <button type="button" onClick={onClose} className="min-h-11 text-sm font-semibold text-muted hover:text-ink">Keep browsing</button>
     </div>
   )
 }

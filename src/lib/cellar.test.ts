@@ -9,6 +9,8 @@ const row = (id: number, name: string, vintage: string | null, extra: Partial<Ce
   ...emptyDetails(),
   id,
   addedAt: '2026-11-27T00:00:00Z',
+  drunk: 0,
+  lastDrunkAt: null,
   wine: wine(id, name, vintage),
   ...extra,
 })
@@ -50,15 +52,16 @@ describe('filterCellar and totals', () => {
     row(1, 'Ready', '2016', { quantity: 6, drinkFrom: 2020, pricePerBottle: 5000 }),
     row(2, 'Waiting', '2022', { quantity: 12, drinkFrom: 2028, favorite: true }),
     row(3, 'Gone', '2010', { quantity: 0 }),
+    row(4, 'Opened', '2019', { quantity: 2, drunk: 1, lastDrunkAt: '2026-11-20T19:00:00Z' }),
   ]
   it('filters', () => {
-    expect(filterCellar(cellar, 'all', 2026).map((c) => c.id)).toEqual([1, 2])
+    expect(filterCellar(cellar, 'all', 2026).map((c) => c.id)).toEqual([1, 2, 4])
     expect(filterCellar(cellar, 'ready', 2026).map((c) => c.id)).toEqual([1])
     expect(filterCellar(cellar, 'favorites', 2026).map((c) => c.id)).toEqual([2])
-    expect(filterCellar(cellar, 'finished', 2026).map((c) => c.id)).toEqual([3])
+    expect(filterCellar(cellar, 'drunk', 2026).map((c) => c.id)).toEqual([3, 4])
   })
   it('adds up', () => {
-    expect(cellarTotals(cellar, 2026)).toEqual({ bottles: 18, wines: 2, readyBottles: 6, value: 30000 })
+    expect(cellarTotals(cellar, 2026)).toEqual({ bottles: 20, wines: 3, readyBottles: 6, value: 30000 })
   })
 })
 

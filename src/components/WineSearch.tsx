@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { Button, Spinner } from './ui'
 import { OrderButton } from './Ordering'
 import { errorMessage, wines } from '../lib/api'
-import { formatCount, typeColors, vintageLabel, wineBeverageId } from '../lib/wine'
+import { defaultVintage, formatCount, typeColors, vintageLabel, wineBeverageId } from '../lib/wine'
 import type { Beer, WineSearchResult } from '../lib/types'
 
 interface WineSearchProps {
@@ -167,17 +167,6 @@ export function WineResultList({ results, actionLabel, doneLabel = 'Added', pref
       })}
     </ul>
   )
-}
-
-function defaultVintage(wine: WineSearchResult, preferredYear: string | null) {
-  return (preferredYear ? wine.vintages.find((v) => v.year === preferredYear) : undefined) ?? mostRated(wine)
-}
-
-/** Default to the year most people have tasted, usually the one on the shelf; NV only when there is no year */
-function mostRated(wine: WineSearchResult) {
-  const years = wine.vintages.filter((v) => vintageLabel(v.year) !== 'NV')
-  const pool = years.length > 0 ? years : wine.vintages
-  return pool.reduce<WineSearchResult['vintages'][number] | undefined>((best, v) => (best && best.ratingsCount >= v.ratingsCount ? best : v), undefined)
 }
 
 function StarIcon() {

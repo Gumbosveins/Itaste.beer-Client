@@ -23,7 +23,7 @@ const FILTERS: { id: CellarFilter; label: string }[] = [
   { id: 'all', label: 'In the cellar' },
   { id: 'ready', label: 'Ready to drink' },
   { id: 'favorites', label: 'Favorites' },
-  { id: 'finished', label: 'Finished' },
+  { id: 'drunk', label: 'Drunk bottles' },
 ]
 
 const STATUS_STYLE: Record<DrinkStatus, string> = {
@@ -61,13 +61,23 @@ function CellarPage({ account }: { account: Account }) {
     }
   }
 
+  const undrink = async (c: CellarWine) => {
+    try {
+      update(await accountApi.undrink(c.id))
+      toast.success('Back in the cellar')
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : 'Could not undo')
+    }
+  }
+
   const drinkOne = async (c: CellarWine) => {
     if (c.quantity === 0) {
       return
     }
     try {
-      update(await accountApi.updateCellar(c.id, { ...c, quantity: c.quantity - 1 }))
-      toast.success(c.quantity === 1 ? `That was the last ${c.wine.name}. Cheers!` : 'Cheers! One bottle less.')
+      update(await accountApi.drinkOne(c.id))
+      const message = c.quantity === 1 ? `That was the last ${c.wine.name}. Cheers!` : 'Cheers! Moved to Drunk bottles.'
+      toast.success(message, { action: { label: 'Undo', onClick: () => void undrink(c) } })
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Could not save')
     }
@@ -140,12 +150,12 @@ function CellarPage({ account }: { account: Account }) {
                 <h2 id={`vintage-${group.vintage}`} className="mb-3 flex items-baseline gap-3 font-serif text-3xl font-semibold">
                   {group.vintage}
                   <span className="font-sans text-sm font-normal text-muted">
-                    {group.wines.reduce((n, c) => n + c.quantity, 0)} bottles
+                    {filter === 'drunk' ? `${group.wines.reduce((n, c) => n + c.drunk, 0)} drunk` : `${group.wines.reduce((n, c) => n + c.quantity, 0)} bottles`}
                   </span>
                 </h2>
                 <ul className="flex flex-col gap-3">
                   {group.wines.map((c) => (
-                    <CellarRow key={c.id} item={c} year={year} onFavorite={() => void toggleFavorite(c)} onDrink={() => void drinkOne(c)} />
+                    <CellarRow key={c.id} item={c} year={year} drunkView={filter === 'drunk'} onFavorite={() => void toggleFavorite(c)} onDrink={() => void drinkOne(c)} />
                   ))}
                 </ul>
               </section>
@@ -160,11 +170,13 @@ function CellarPage({ account }: { account: Account }) {
 interface CellarRowProps {
   item: CellarWine
   year: number
+  /** Shows how many were drunk and when, instead of what is left */
+  drunkView: boolean
   onFavorite: () => void
   onDrink: () => void
 }
 
-function CellarRow({ item, year, onFavorite, onDrink }: CellarRowProps) {
+function CellarRow({ item, year, drunkView, onFavorite, onDrink }: CellarRowProps) {
   const status = drinkStatus(item.drinkFrom, item.drinkUntil, year)
   const drinkWindow = windowLabel(item.drinkFrom, item.drinkUntil)
   const line = item.wine.wine ? wineLine(item.wine.wine) : ''
@@ -179,7 +191,8 @@ function CellarRow({ item, year, onFavorite, onDrink }: CellarRowProps) {
         <span className="block font-serif text-2xl font-semibold leading-tight group-hover:text-pink">{item.wine.name}</span>
         <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
           <span className={`rounded-full px-2.5 py-0.5 font-semibold ${typeColors(type)}`}>{type}</span>
-          {item.quantity > 0 && (
+          {drunkView && item.lastDrunkAt && <span className="text-muted">Last opened {formatDrunkDate(item.lastDrunkAt)}</span>}
+          {!drunkView && item.quantity > 0 && (
             <span className={`rounded-full px-2.5 py-0.5 font-semibold ${STATUS_STYLE[status]}`}>
               {STATUS_LABEL[status]}{drinkWindow && status !== 'unknown' ? ` · ${drinkWindow}` : ''}
             </span>
@@ -189,8 +202,8 @@ function CellarRow({ item, year, onFavorite, onDrink }: CellarRowProps) {
       </Link>
       <span className="flex items-center gap-2">
         <span className="min-w-14 text-center">
-          <span className="block font-serif text-3xl font-semibold leading-none">{item.quantity}</span>
-          <span className="text-xs text-muted">{item.quantity === 1 ? 'bottle' : 'bottles'}</span>
+          <span className="block font-serif text-3xl font-semibold leading-none">{drunkView ? item.drunk : item.quantity}</span>
+          <span className="text-xs text-muted">{drunkView ? 'drunk' : item.quantity === 1 ? 'bottle' : 'bottles'}</span>
         </span>
         <button
           type="button"
@@ -204,7 +217,7 @@ function CellarRow({ item, year, onFavorite, onDrink }: CellarRowProps) {
           </svg>
         </button>
         <OrderButton beverageId={item.wine.id} showPrice={false} />
-        {item.quantity > 0 && (
+        {!drunkView && item.quantity > 0 && (
           <button type="button" onClick={onDrink} className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold transition hover:border-muted">
             Drink one
           </button>
@@ -213,3 +226,6 @@ function CellarRow({ item, year, onFavorite, onDrink }: CellarRowProps) {
     </li>
   )
 }
+
+/** "20 Nov 2026" */
+const formatDrunkDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })

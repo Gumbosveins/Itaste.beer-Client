@@ -1,4 +1,4 @@
-import type { WineInfo } from './types'
+import type { WineInfo, WineSearchResult, WineVintage } from './types'
 
 /** Wines are stored under the negated Vivino vintage id, clear of the Untappd ids beers use */
 export const wineBeverageId = (vintageId: number): number => -vintageId
@@ -29,3 +29,15 @@ export function wineLine(wine: WineInfo): string {
 
 /** Vivino community rating, for comparing with the room */
 export const vivinoRating = (wine: WineInfo): string => (wine.rating > 0 ? `Vivino ${wine.rating.toFixed(1)}` : '')
+
+/** The vintage on the label when Vivino has it, otherwise the year most people have tasted */
+export function defaultVintage(wine: WineSearchResult, preferredYear: string | null): WineVintage | undefined {
+  return (preferredYear ? wine.vintages.find((v) => v.year === preferredYear) : undefined) ?? mostRated(wine)
+}
+
+/** Usually the one on the shelf; NV only when there is no year */
+function mostRated(wine: WineSearchResult): WineVintage | undefined {
+  const years = wine.vintages.filter((v) => vintageLabel(v.year) !== 'NV')
+  const pool = years.length > 0 ? years : wine.vintages
+  return pool.reduce<WineVintage | undefined>((best, v) => (best && best.ratingsCount >= v.ratingsCount ? best : v), undefined)
+}
