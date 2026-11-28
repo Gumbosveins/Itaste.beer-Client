@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { BeerImage, Button, Card, Field, TopBar } from '../components/ui'
 import { BeerRow } from '../components/BeerRow'
+import { CustomBeerForm } from '../components/CustomBeerForm'
 import { DrinkSearch } from '../components/DrinkSearch'
 import { CategoryPicker, ADD_OWN, type SelectedCategory } from '../components/CategoryPicker'
 import { api, editRoom, errorMessage } from '../lib/api'
@@ -163,6 +164,7 @@ export default function RoomSetup() {
             )}
 
             <DrinkSearch excludeIds={selectedIds} onAdd={addBeer} busyId={busyBeerId} />
+            {!isWine && persist && <CustomBeerForm roomCode={roomCode} pin={Number(sessionPin)} onCreated={addBeer} />}
           </div>
         )}
 

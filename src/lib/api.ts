@@ -134,6 +134,9 @@ export const editRoom = {
   reorderBeverages: (roomCode: string, pin: number, beverageIds: number[]) => edit('ReorderBeverages', { roomCode, pin, beverageIds }),
   updateCategories: (roomCode: string, pin: number, categories: EditCategory[]) => edit('UpdateCategories', { roomCode, pin, categories }),
   removeUser: (roomCode: string, pin: number, userId: string) => edit('RemoveUser', { roomCode, pin, userId }),
+  /** A beer Untappd does not have; add it to the room afterwards like a search result */
+  customBeer: (roomCode: string, pin: number, beer: { name: string; brewery: string; style: string; abv: number | null }) =>
+    request<Beer>('CustomBeer', { method: 'POST', body: JSON.stringify({ roomCode, pin, ...beer }) }, 'EditRoom'),
 }
 
 export function errorMessage(error: unknown): string {
