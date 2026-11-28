@@ -2,9 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { stats } from '../lib/api'
 import { hasTasterSession, readSession } from '../lib/session'
-import { useMyList } from '../lib/myList'
-import { CountBadge } from '../components/CountBadge'
-import { firstName, hasFeature, useAuth, useFriendRequestCount } from '../lib/account'
+import { WineNav } from '../components/WineNav'
 import type { TopBeer } from '../lib/types'
 
 const CELLAR_SIZE = 5
@@ -22,9 +20,6 @@ export default function WineHome() {
   const navigate = useNavigate()
   const [code, setCode] = useState('')
   const [cellar, setCellar] = useState<TopBeer[]>([])
-  const myList = useMyList()
-  const auth = useAuth()
-  const requestCount = useFriendRequestCount()
 
   useEffect(() => {
     stats
@@ -40,27 +35,7 @@ export default function WineHome() {
 
   return (
     <div className="min-h-screen bg-foam text-ink">
-      <header className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-8">
-        <Link to="/" className="text-[34px] leading-none text-ink" aria-label="iTaste.wine home">
-          <span className="font-serif font-semibold">iTaste<span className="italic text-pink">.wine</span></span>
-        </Link>
-        <nav className="flex flex-wrap items-center gap-1 text-[15px] font-medium">
-          <Link to="/howitworks" className="px-4 py-3 hover:text-pink">How it works</Link>
-          <Link to="/cellar" className="px-4 py-3 hover:text-pink">My cellar</Link>
-          {auth.status === 'signedIn' && hasFeature(auth.account, 'ordering') && <Link to="/suppliers" className="px-4 py-3 hover:text-pink">Suppliers</Link>}
-          <Link to="/friends" className="px-4 py-3 hover:text-pink">Friends<CountBadge count={requestCount} label={`${requestCount} friend requests`} /></Link>
-          <Link to="/list" className="px-4 py-3 hover:text-pink">My list{myList.length > 0 ? ` (${myList.length})` : ''}</Link>
-          <Link to="/top" className="px-4 py-3 hover:text-pink">Top wines</Link>
-          <Link to="/opendashboard" className="px-4 py-3 hover:text-pink">TV dashboard</Link>
-          <a href="https://itaste.beer" className="px-4 py-3 hover:text-pink">Tasting beer?</a>
-          {auth.status === 'signedIn' ? (
-            <Link to="/account" className="px-4 py-3 hover:text-pink">{firstName(auth.account)}</Link>
-          ) : (
-            <Link to="/signin" className="px-4 py-3 hover:text-pink">Sign in</Link>
-          )}
-          <Link to="/create" className="rounded-full bg-ink px-5 py-3 font-semibold text-foam transition hover:bg-black">Host a tasting</Link>
-        </nav>
-      </header>
+      <WineNav />
 
       <section className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-16 px-4 pb-24 pt-8 sm:px-8 sm:pt-12">
         <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-7">
