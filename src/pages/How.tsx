@@ -140,7 +140,7 @@ export default function How() {
           intro="Put the dashboard on a TV, or share your screen if the tasting is remote. The room code is shown big at the top so everyone can join."
           points={
             <>
-              <Point title="Guests join on their phone.">They go to {brand.site}, press Join and type the room code, the pin and their name. No app needed.</Point>
+              <Point title="Guests join on their phone.">They go to {brand.site}, press Join and type the room code, the pin and their name, or skip the name when signed in. No app needed.</Point>
               <Point title="Watch them arrive.">Every taster pops up on the dashboard as they join.</Point>
               <Point title="Lost the tab?">Press Open the TV dashboard on the front page and enter the room code and pin.</Point>
             </>
