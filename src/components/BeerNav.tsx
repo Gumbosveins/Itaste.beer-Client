@@ -26,10 +26,11 @@ export function BeerNav() {
         <Link to="/" className="font-pubsign text-[30px] leading-none text-gold sm:text-[34px]" aria-label="iTaste.beer home">
           iTaste<span className="text-foam">.beer</span>
         </Link>
-        <nav className="hidden items-center gap-1 text-[15px] font-semibold md:flex" aria-label="Main">
+        <nav className="hidden items-center gap-1 text-[15px] font-semibold lg:flex" aria-label="Main">
           {links.map((l) => (
             <Link key={l.to} to={l.to} className="rounded-full px-4 py-2.5 transition hover:text-gold">{l.label}</Link>
           ))}
+          <a href="https://itaste.wine" className="rounded-full px-4 py-2.5 italic text-foam/80 transition hover:text-gold">Tasting wine?</a>
           <AccountLink />
         </nav>
         <button
@@ -37,7 +38,7 @@ export function BeerNav() {
           onClick={() => setOpen((o) => !o)}
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-gold/50 md:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-gold/50 lg:hidden"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
             <path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
@@ -45,7 +46,7 @@ export function BeerNav() {
         </button>
       </div>
       {open && (
-        <nav className="border-t border-gold/30 px-4 pb-4 md:hidden" aria-label="Menu">
+        <nav className="border-t border-gold/30 px-4 pb-4 lg:hidden" aria-label="Menu">
           <ul className="flex flex-col">
             {links.map((l) => (
               <li key={l.to}>
