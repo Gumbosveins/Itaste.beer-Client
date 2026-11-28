@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { CellarDetails, CellarWine } from './cellar'
+import type { FriendsInfo, Person, WineShare } from './friends'
 import type { WineSearchResult } from './types'
 import type { Offer, OfferIndexEntry, Order, Supplier, SupplierSummary } from './offers'
 
@@ -135,6 +136,14 @@ export const accountApi = {
     call<Offer[]>(`Offers?${'beverageId' in by ? `beverageId=${by.beverageId}` : `wineId=${by.wineId}`}`),
   orders: () => call<Order[]>('Orders'),
   order: (offerId: number, cases: number, note: string | null) => call<Order>('Orders', json('POST', { offerId, cases, note })),
+  friends: () => call<FriendsInfo>('Friends'),
+  resetInvite: () => call<string>('Friends/Invite/Reset', { method: 'POST' }),
+  inviter: (code: string) => call<Person>(`Friends/Invite/${encodeURIComponent(code)}`),
+  joinFriend: (code: string) => call<Person>(`Friends/Join/${encodeURIComponent(code)}`, { method: 'POST' }),
+  unfriend: (id: string) => call<void>(`Friends/${id}`, { method: 'DELETE' }),
+  feed: () => call<WineShare[]>('Friends/Feed'),
+  shareWine: (beverageId: number, recommend: boolean, note: string | null) => call<WineShare>('Friends/Shares', json('POST', { beverageId, recommend, note })),
+  unshare: (id: number) => call<void>(`Friends/Shares/${id}`, { method: 'DELETE' }),
   orderBasket: (lines: { offerId: number; cases: number }[], note: string | null) => call<Order[]>('Orders/Basket', json('POST', { lines, note })),
   cancelOrder: (id: number) => call<void>(`Orders/${id}/Cancel`, { method: 'POST' }),
 

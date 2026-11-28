@@ -57,6 +57,7 @@ function AccountDetails({ account }: { account: Account }) {
         <nav className="panel flex flex-col divide-y divide-line">
           <Link to="/cellar" className="px-5 py-4 font-semibold hover:text-pink">My cellar</Link>
           <Link to="/list" className="px-5 py-4 font-semibold hover:text-pink">My list</Link>
+          <Link to="/friends" className="px-5 py-4 font-semibold hover:text-pink">Friends</Link>
           {hasFeature(account, 'ordering') && <Link to="/suppliers" className="px-5 py-4 font-semibold hover:text-pink">Suppliers</Link>}
           {hasFeature(account, 'ordering') && <Link to="/orders" className="px-5 py-4 font-semibold hover:text-pink">My orders</Link>}
         </nav>

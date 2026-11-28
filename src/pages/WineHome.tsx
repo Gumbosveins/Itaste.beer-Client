@@ -46,6 +46,7 @@ export default function WineHome() {
           <Link to="/howitworks" className="px-4 py-3 hover:text-pink">How it works</Link>
           <Link to="/cellar" className="px-4 py-3 hover:text-pink">My cellar</Link>
           {auth.status === 'signedIn' && hasFeature(auth.account, 'ordering') && <Link to="/suppliers" className="px-4 py-3 hover:text-pink">Suppliers</Link>}
+          <Link to="/friends" className="px-4 py-3 hover:text-pink">Friends</Link>
           <Link to="/list" className="px-4 py-3 hover:text-pink">My list{myList.length > 0 ? ` (${myList.length})` : ''}</Link>
           <Link to="/top" className="px-4 py-3 hover:text-pink">Top wines</Link>
           <Link to="/opendashboard" className="px-4 py-3 hover:text-pink">TV dashboard</Link>

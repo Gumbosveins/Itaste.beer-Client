@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { CellarForm } from '../components/CellarForm'
 import { FoodIdeas } from '../components/FoodIdeas'
 import { OrderButton } from '../components/Ordering'
+import { ShareButton } from '../components/ShareWine'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RequireSignIn } from '../components/RequireSignIn'
 import { Button, Spinner, TopBar } from '../components/ui'
@@ -81,6 +82,7 @@ function EditWine() {
                 {item.wine.wine && <div className="mt-1 text-sm text-muted">{wineLine(item.wine.wine)}</div>}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <OrderButton beverageId={item.wine.id} />
+                  <ShareButton wine={item.wine} />
                   <Link to={`/wine/${item.wine.id}`} className="text-sm font-semibold text-pink">About this wine</Link>
                 </div>
               </div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { RequireSignIn } from '../components/RequireSignIn'
 import { OrderButton } from '../components/Ordering'
+import { ShareButton, ShareSheet } from '../components/ShareWine'
 import { Spinner, TopBar } from '../components/ui'
 import { accountApi, firstName, hasFeature, type Account } from '../lib/account'
 import {
@@ -17,6 +18,7 @@ import {
   type CellarWine,
   type DrinkStatus,
 } from '../lib/cellar'
+import type { Beer } from '../lib/types'
 import { typeColors, wineLine } from '../lib/wine'
 
 const FILTERS: { id: CellarFilter; label: string }[] = [
@@ -25,6 +27,8 @@ const FILTERS: { id: CellarFilter; label: string }[] = [
   { id: 'favorites', label: 'Favorites' },
   { id: 'drunk', label: 'Drunk bottles' },
 ]
+
+const TOAST_EXIT_MS = 450
 
 const STATUS_STYLE: Record<DrinkStatus, string> = {
   wait: 'bg-soft text-muted',
@@ -41,6 +45,7 @@ export default function Cellar() {
 function CellarPage({ account }: { account: Account }) {
   const [cellar, setCellar] = useState<CellarWine[] | null>(null)
   const [filter, setFilter] = useState<CellarFilter>('all')
+  const [sharing, setSharing] = useState<Beer | null>(null)
   const year = new Date().getFullYear()
 
   const load = useCallback(() => {
@@ -77,7 +82,11 @@ function CellarPage({ account }: { account: Account }) {
     try {
       update(await accountApi.drinkOne(c.id))
       const message = c.quantity === 1 ? `That was the last ${c.wine.name}. Cheers!` : 'Cheers! Moved to Drunk bottles.'
-      toast.success(message, { action: { label: 'Undo', onClick: () => void undrink(c) } })
+      toast.success(message, {
+        action: { label: 'Undo', onClick: () => void undrink(c) },
+        // The toast hands focus back to Drink one as it leaves, so the sheet opens once it is gone
+        cancel: { label: 'Tell friends', onClick: () => window.setTimeout(() => setSharing(c.wine), TOAST_EXIT_MS) },
+      })
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Could not save')
     }
@@ -99,6 +108,9 @@ function CellarPage({ account }: { account: Account }) {
             )}
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link to="/friends" className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-5 font-semibold transition hover:border-muted">
+              Friends
+            </Link>
             {hasFeature(account, 'ordering') && (
               <Link to="/suppliers" className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-5 font-semibold transition hover:border-muted">
                 Suppliers
@@ -163,6 +175,7 @@ function CellarPage({ account }: { account: Account }) {
           </>
         )}
       </main>
+      {sharing && <ShareSheet wine={sharing} onClose={() => setSharing(null)} />}
     </div>
   )
 }
@@ -216,7 +229,7 @@ function CellarRow({ item, year, drunkView, onFavorite, onDrink }: CellarRowProp
             <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
           </svg>
         </button>
-        <OrderButton beverageId={item.wine.id} showPrice={false} />
+        {drunkView ? <ShareButton wine={item.wine} /> : <OrderButton beverageId={item.wine.id} showPrice={false} />}
         {!drunkView && item.quantity > 0 && (
           <button type="button" onClick={onDrink} className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold transition hover:border-muted">
             Drink one
