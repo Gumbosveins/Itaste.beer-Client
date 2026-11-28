@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { CellarDetails, CellarWine } from './cellar'
-import type { FriendsInfo, Person, WineShare } from './friends'
+import type { FriendsInfo, Person, PersonResult, PersonStatus, WineShare } from './friends'
 import type { WineSearchResult } from './types'
 import type { Offer, OfferIndexEntry, Order, Supplier, SupplierSummary } from './offers'
 
@@ -16,6 +16,8 @@ export interface Account {
   avatarUrl: string | null
   /** Beta features this account can see */
   features: Feature[]
+  /** People waiting for this account to answer their friend request */
+  friendRequests: Person[]
 }
 
 export interface AuthConfig {
@@ -137,11 +139,15 @@ export const accountApi = {
   orders: () => call<Order[]>('Orders'),
   order: (offerId: number, cases: number, note: string | null) => call<Order>('Orders', json('POST', { offerId, cases, note })),
   friends: () => call<FriendsInfo>('Friends'),
-  resetInvite: () => call<string>('Friends/Invite/Reset', { method: 'POST' }),
+  resetInvite: async () => (await call<{ inviteCode: string }>('Friends/Invite/Reset', { method: 'POST' })).inviteCode,
   inviter: (code: string) => call<Person>(`Friends/Invite/${encodeURIComponent(code)}`),
   joinFriend: (code: string) => call<Person>(`Friends/Join/${encodeURIComponent(code)}`, { method: 'POST' }),
   unfriend: (id: string) => call<void>(`Friends/${id}`, { method: 'DELETE' }),
   feed: () => call<WineShare[]>('Friends/Feed'),
+  searchPeople: (q: string) => call<PersonResult[]>(`Friends/Search?q=${encodeURIComponent(q)}`),
+  requestFriend: async (id: string) => (await call<{ status: PersonStatus }>(`Friends/Requests/${id}`, { method: 'POST' })).status,
+  acceptFriend: (id: string) => call<void>(`Friends/Requests/${id}/Accept`, { method: 'POST' }),
+  dropRequest: (id: string) => call<void>(`Friends/Requests/${id}`, { method: 'DELETE' }),
   shareWine: (beverageId: number, recommend: boolean, note: string | null) => call<WineShare>('Friends/Shares', json('POST', { beverageId, recommend, note })),
   unshare: (id: number) => call<void>(`Friends/Shares/${id}`, { method: 'DELETE' }),
   orderBasket: (lines: { offerId: number; cases: number }[], note: string | null) => call<Order[]>('Orders/Basket', json('POST', { lines, note })),
@@ -216,6 +222,12 @@ export const hasFeature = (account: Account | null, feature: Feature): boolean =
 export function useFeature(feature: Feature): boolean {
   const auth = useAuth()
   return auth.status === 'signedIn' && hasFeature(auth.account, feature)
+}
+
+/** How many friend requests wait for an answer; 0 when signed out */
+export function useFriendRequestCount(): number {
+  const auth = useAuth()
+  return auth.status === 'signedIn' ? (auth.account.friendRequests?.length ?? 0) : 0
 }
 
 export const firstName = (account: Account): string => account.name?.split(' ')[0] || account.email?.split('@')[0] || 'you'

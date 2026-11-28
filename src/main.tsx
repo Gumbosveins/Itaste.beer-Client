@@ -18,6 +18,7 @@ import Orders from './pages/Orders'
 import Cart from './pages/Cart'
 import Friends, { FriendJoin } from './pages/Friends'
 import { CartPill } from './components/CartPill'
+import { FriendRequestNotice } from './components/FriendRequestNotice'
 import { SupplierDetail, SupplierList } from './pages/Suppliers'
 import How from './pages/How'
 import CreateRoom from './pages/CreateRoom'
@@ -68,6 +69,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="*" element={<NotFound />} />
       </Routes>
       {isWine && <CartPill />}
+      {isWine && <FriendRequestNotice />}
     </BrowserRouter>
     <Toaster position="bottom-right" richColors />
   </StrictMode>,

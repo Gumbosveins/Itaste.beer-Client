@@ -5,7 +5,8 @@ import { RequireSignIn } from '../components/RequireSignIn'
 import { OrderButton } from '../components/Ordering'
 import { ShareButton, ShareSheet } from '../components/ShareWine'
 import { Spinner, TopBar } from '../components/ui'
-import { accountApi, firstName, hasFeature, type Account } from '../lib/account'
+import { CountBadge } from '../components/CountBadge'
+import { accountApi, firstName, hasFeature, useFriendRequestCount, type Account } from '../lib/account'
 import {
   STATUS_LABEL,
   cellarTotals,
@@ -43,6 +44,7 @@ export default function Cellar() {
 }
 
 function CellarPage({ account }: { account: Account }) {
+  const requestCount = useFriendRequestCount()
   const [cellar, setCellar] = useState<CellarWine[] | null>(null)
   const [filter, setFilter] = useState<CellarFilter>('all')
   const [sharing, setSharing] = useState<Beer | null>(null)
@@ -109,7 +111,7 @@ function CellarPage({ account }: { account: Account }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to="/friends" className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-5 font-semibold transition hover:border-muted">
-              Friends
+              Friends<CountBadge count={requestCount} label={`${requestCount} friend requests`} />
             </Link>
             {hasFeature(account, 'ordering') && (
               <Link to="/suppliers" className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-5 font-semibold transition hover:border-muted">

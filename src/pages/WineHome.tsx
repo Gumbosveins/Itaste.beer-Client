@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { stats } from '../lib/api'
 import { hasTasterSession, readSession } from '../lib/session'
 import { useMyList } from '../lib/myList'
-import { firstName, hasFeature, useAuth } from '../lib/account'
+import { CountBadge } from '../components/CountBadge'
+import { firstName, hasFeature, useAuth, useFriendRequestCount } from '../lib/account'
 import type { TopBeer } from '../lib/types'
 
 const CELLAR_SIZE = 5
@@ -23,6 +24,7 @@ export default function WineHome() {
   const [cellar, setCellar] = useState<TopBeer[]>([])
   const myList = useMyList()
   const auth = useAuth()
+  const requestCount = useFriendRequestCount()
 
   useEffect(() => {
     stats
@@ -46,7 +48,7 @@ export default function WineHome() {
           <Link to="/howitworks" className="px-4 py-3 hover:text-pink">How it works</Link>
           <Link to="/cellar" className="px-4 py-3 hover:text-pink">My cellar</Link>
           {auth.status === 'signedIn' && hasFeature(auth.account, 'ordering') && <Link to="/suppliers" className="px-4 py-3 hover:text-pink">Suppliers</Link>}
-          <Link to="/friends" className="px-4 py-3 hover:text-pink">Friends</Link>
+          <Link to="/friends" className="px-4 py-3 hover:text-pink">Friends<CountBadge count={requestCount} label={`${requestCount} friend requests`} /></Link>
           <Link to="/list" className="px-4 py-3 hover:text-pink">My list{myList.length > 0 ? ` (${myList.length})` : ''}</Link>
           <Link to="/top" className="px-4 py-3 hover:text-pink">Top wines</Link>
           <Link to="/opendashboard" className="px-4 py-3 hover:text-pink">TV dashboard</Link>

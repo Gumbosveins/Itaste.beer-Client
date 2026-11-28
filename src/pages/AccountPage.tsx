@@ -4,13 +4,15 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RequireSignIn } from '../components/RequireSignIn'
 import { Button, TopBar } from '../components/ui'
-import { deleteAccount, hasFeature, signOut, type Account } from '../lib/account'
+import { CountBadge } from '../components/CountBadge'
+import { deleteAccount, hasFeature, signOut, useFriendRequestCount, type Account } from '../lib/account'
 
 export default function AccountPage() {
   return <RequireSignIn>{(account) => <AccountDetails account={account} />}</RequireSignIn>
 }
 
 function AccountDetails({ account }: { account: Account }) {
+  const requestCount = useFriendRequestCount()
   const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -57,7 +59,7 @@ function AccountDetails({ account }: { account: Account }) {
         <nav className="panel flex flex-col divide-y divide-line">
           <Link to="/cellar" className="px-5 py-4 font-semibold hover:text-pink">My cellar</Link>
           <Link to="/list" className="px-5 py-4 font-semibold hover:text-pink">My list</Link>
-          <Link to="/friends" className="px-5 py-4 font-semibold hover:text-pink">Friends</Link>
+          <Link to="/friends" className="px-5 py-4 font-semibold hover:text-pink">Friends<CountBadge count={requestCount} label={`${requestCount} friend requests`} /></Link>
           {hasFeature(account, 'ordering') && <Link to="/suppliers" className="px-5 py-4 font-semibold hover:text-pink">Suppliers</Link>}
           {hasFeature(account, 'ordering') && <Link to="/orders" className="px-5 py-4 font-semibold hover:text-pink">My orders</Link>}
         </nav>

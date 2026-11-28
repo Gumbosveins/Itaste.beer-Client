@@ -3,8 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RequireSignIn } from '../components/RequireSignIn'
+import { FindFriends } from '../components/FindFriends'
+import { PersonAvatar } from '../components/PersonAvatar'
 import { Button, Spinner, TopBar } from '../components/ui'
-import { accountApi, type Account } from '../lib/account'
+import { accountApi, refreshAccount, type Account } from '../lib/account'
 import { inviteLink, personName, sendInvite, timeAgo, type Friend, type FriendsInfo, type Person, type WineShare } from '../lib/friends'
 import { toggleMyList, useMyList } from '../lib/myList'
 
@@ -57,6 +59,21 @@ function FriendsPage({ account }: { account: Account }) {
     }
   }
 
+  const answer = async (person: Person, accept: boolean) => {
+    try {
+      if (accept) {
+        await accountApi.acceptFriend(person.id)
+        toast.success(`You and ${personName(person)} are friends`)
+      } else {
+        await accountApi.dropRequest(person.id)
+      }
+      load()
+      void refreshAccount()
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : 'Could not answer the request')
+    }
+  }
+
   const unshare = async (share: WineShare) => {
     try {
       await accountApi.unshare(share.id)
@@ -89,6 +106,26 @@ function FriendsPage({ account }: { account: Account }) {
           )}
         </section>
 
+        {info && info.incoming.length > 0 && (
+          <section className="flex flex-col gap-3" aria-labelledby="requests-title">
+            <h2 id="requests-title" className="font-display text-3xl">Friend requests</h2>
+            <ul className="flex flex-col divide-y divide-line rounded-3xl border-2 border-pink/30 bg-white">
+              {info.incoming.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <PersonAvatar person={p} />
+                  <span className="min-w-0 flex-[1_1_140px] font-semibold">{personName(p)}</span>
+                  <span className="ml-auto flex gap-2">
+                    <button type="button" onClick={() => void answer(p, true)} className="min-h-11 rounded-full bg-pink px-4 text-sm font-semibold text-white transition hover:bg-pink-dark">Accept</button>
+                    <button type="button" onClick={() => void answer(p, false)} className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold transition hover:border-muted">Decline</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <FindFriends onChange={load} />
+
         <section className="flex flex-col gap-3" aria-labelledby="feed-title">
           <h2 id="feed-title" className="font-display text-3xl">What friends are drinking</h2>
           {feed === null && <div className="flex justify-center py-10 text-pink"><Spinner className="h-7 w-7" /></div>}
@@ -108,7 +145,7 @@ function FriendsPage({ account }: { account: Account }) {
           <h2 id="friends-title" className="font-display text-3xl">
             Your friends <span className="font-sans text-base text-muted">{info?.friends.length ?? ''}</span>
           </h2>
-          {info?.friends.length === 0 && <p className="text-muted">No friends yet. Invite someone above.</p>}
+          {info?.friends.length === 0 && <p className="text-muted">No friends yet. Find them above, or send your invite link.</p>}
           <ul className="flex flex-col divide-y divide-line rounded-3xl bg-white">
             {info?.friends.map((f) => (
               <li key={f.id} className="flex items-center gap-3 px-4 py-3">
@@ -122,6 +159,9 @@ function FriendsPage({ account }: { account: Account }) {
             ))}
           </ul>
         </section>
+        {info && info.outgoing.length > 0 && (
+          <p className="text-sm text-muted">Waiting for {info.outgoing.map((p) => personName(p)).join(', ')} to accept.</p>
+        )}
       </main>
       {removing && (
         <ConfirmDialog title={`Remove ${personName(removing)}?`} confirmLabel="Remove" onConfirm={() => void unfriend(removing)} onCancel={() => setRemoving(null)}>
@@ -175,17 +215,6 @@ function ShareCard({ share, onDelete }: { share: WineShare; onDelete: () => void
         )}
       </div>
     </li>
-  )
-}
-
-function PersonAvatar({ person, small = false }: { person: Pick<Person, 'name' | 'avatarUrl'>; small?: boolean }) {
-  const size = small ? 'h-8 w-8 text-sm' : 'h-11 w-11 text-lg'
-  return person.avatarUrl ? (
-    <img src={person.avatarUrl} alt="" referrerPolicy="no-referrer" className={`${size} shrink-0 rounded-full`} />
-  ) : (
-    <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-pink font-serif text-white`} aria-hidden>
-      {personName(person).slice(0, 1).toUpperCase()}
-    </span>
   )
 }
 

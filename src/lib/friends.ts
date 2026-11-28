@@ -15,7 +15,19 @@ export interface Friend extends Person {
 export interface FriendsInfo {
   inviteCode: string
   friends: Friend[]
+  /** People who asked to be my friend */
+  incoming: Person[]
+  /** People I asked */
+  outgoing: Person[]
 }
+
+export type PersonStatus = 'none' | 'friend' | 'requested' | 'incoming'
+
+export interface PersonResult extends Person {
+  status: PersonStatus
+}
+
+export const MIN_SEARCH = 2
 
 export interface WineShare {
   id: number
