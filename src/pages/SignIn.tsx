@@ -3,12 +3,25 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button, Field, Spinner, TopBar } from '../components/ui'
 import { accountApi, useAuth, type AuthConfig } from '../lib/account'
+import { isWine } from '../lib/brand'
 import { devSignIn, renderGoogleButton, signInWithApple } from '../lib/signIn'
 
 /** Only same site paths, so a crafted link cannot send people elsewhere after sign in */
-export function safeNext(next: string | null): string {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/cellar'
+export function safeNext(next: string | null, fallback: string = isWine ? '/cellar' : '/'): string {
+  return next && next.startsWith('/') && !next.startsWith('//') ? next : fallback
 }
+
+const COPY = isWine
+  ? {
+      title: 'Your cellar, in your pocket',
+      text: 'Keep track of the bottles you own, when each one is ready to drink, and the wines you want to buy.',
+      keep: 'to keep your cellar',
+    }
+  : {
+      title: 'Sign in',
+      text: 'Join tastings under your own name and keep your list of beers. The same account works on iTaste.wine.',
+      keep: 'for your account',
+    }
 
 export default function SignIn() {
   const auth = useAuth()
@@ -59,8 +72,8 @@ export default function SignIn() {
       <TopBar title="Sign in" />
       <main className="mx-auto flex max-w-md flex-col gap-8 px-4 pb-16 pt-10">
         <div>
-          <h1 className="font-display text-5xl leading-none">Your cellar, in your pocket</h1>
-          <p className="mt-4 text-muted">Keep track of the bottles you own, when each one is ready to drink, and the wines you want to buy.</p>
+          <h1 className="font-display text-5xl leading-none">{COPY.title}</h1>
+          <p className="mt-4 text-muted">{COPY.text}</p>
         </div>
 
         <section className="panel flex flex-col gap-4 p-6">
@@ -85,7 +98,7 @@ export default function SignIn() {
         </section>
 
         <p className="text-center text-sm text-muted">
-          We only use your name and email to keep your cellar. You can delete your account and everything in it at any time.{' '}
+          We only use your name and email {COPY.keep}. You can delete your account and everything in it at any time.{' '}
           <Link to="/privacy" className="font-semibold text-pink">Privacy and terms</Link>
         </p>
       </main>

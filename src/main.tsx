@@ -49,10 +49,11 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/beer/:beerId" element={<BeerStats />} />
         <Route path="/wine/:beerId" element={<BeerStats />} />
         <Route path="/list" element={<MyList />} />
+        <Route path="/signin" element={<SignIn />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/account" element={<AccountPage />} />
         {isWine && (
           <>
-            <Route path="/signin" element={<SignIn />} />
-            <Route path="/privacy" element={<Privacy />} />
             <Route path="/pairing" element={<Pairing />} />
             <Route path="/suppliers" element={<SupplierList />} />
             <Route path="/suppliers/:slug" element={<SupplierDetail />} />
@@ -60,7 +61,6 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/cart" element={<Cart />} />
             <Route path="/friends" element={<Friends />} />
             <Route path="/friends/join/:code" element={<FriendJoin />} />
-            <Route path="/account" element={<AccountPage />} />
             <Route path="/cellar" element={<Cellar />} />
             <Route path="/cellar/add" element={<CellarAdd />} />
             <Route path="/cellar/:id" element={<CellarEdit />} />

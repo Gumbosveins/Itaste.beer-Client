@@ -27,7 +27,7 @@ const BRANDS: Record<BrandId, Brand> = {
     name: 'iTaste.beer',
     title: 'iTaste.beer · Beer tasting, scored live',
     description: 'Live beer tasting with friends. Create a room, rate beers on your phone and watch the results on the big screen.',
-    themeColor: '#ff4081',
+    themeColor: '#1f5c3b',
     item: 'beer',
     items: 'beers',
     Item: 'Beer',
@@ -100,6 +100,7 @@ function currentBrand(): BrandId {
 export const brand: Brand = BRANDS[currentBrand()]
 export const isWine = brand.id === 'wine'
 
+const BEER_FONTS = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,700&family=Uncial+Antiqua&family=Caveat:wght@500;700&display=swap'
 const WINE_FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap'
 
 /** Puts the brand on the document: theme attribute, title, meta tags, fonts and icon */
@@ -109,13 +110,13 @@ export function applyBrand(): void {
   document.title = brand.title
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', brand.themeColor)
   document.querySelector('meta[name="description"]')?.setAttribute('content', brand.description)
+  const font = document.createElement('link')
+  font.rel = 'stylesheet'
+  font.href = isWine ? WINE_FONTS : BEER_FONTS
+  document.head.appendChild(font)
   if (!isWine) {
     return
   }
-  const font = document.createElement('link')
-  font.rel = 'stylesheet'
-  font.href = WINE_FONTS
-  document.head.appendChild(font)
   for (const icon of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')) {
     icon.href = icon.rel === 'icon' ? '/wine/favicon.svg' : '/wine/apple-touch-icon.png'
     if (icon.rel === 'icon') {

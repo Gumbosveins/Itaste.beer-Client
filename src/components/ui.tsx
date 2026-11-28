@@ -62,7 +62,7 @@ interface TopBarProps {
 export function TopBar({ title, right, className = 'bg-pink' }: TopBarProps) {
   return (
     <header className={`sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 ${className} px-4 text-white sm:h-[72px] sm:px-7`}>
-      <Link to="/" className="font-display text-2xl tracking-wide sm:text-[28px]" aria-label={`${brand.name} home`}>
+      <Link to="/" className={`text-2xl tracking-wide sm:text-[28px] ${isWine ? 'font-display' : 'font-pubsign text-gold'}`} aria-label={`${brand.name} home`}>
         {isWine ? <Wordmark /> : brand.name}
       </Link>
       {title && (

@@ -68,6 +68,85 @@
   color: var(--color-ink);
 }
 
+/* itaste.beer: an Irish pub. Bottle green paint, mahogany, brass and gold leaf on cream */
+:root[data-brand="beer"] {
+  --color-pink: #1f5c3b;
+  --color-pink-dark: #154a2d;
+  --color-amber: #b9822a;
+  --color-ink: #1d1510;
+  --color-foam: #f3ead7;
+  --color-muted: #6a5a49;
+  --color-line: #e2d3b6;
+  --color-gold: #d6a943;
+  --color-cellar: #2b1a10;
+  --color-soft: #f8f2e5;
+  --color-soft-2: #efe5d0;
+  --color-live: #e9f1e9;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-pubsign: "Uncial Antiqua", "Playfair Display", Georgia, serif;
+  --font-chalk: "Caveat", "Comic Sans MS", cursive;
+}
+
+:root[data-brand="beer"] .font-display {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Playfair numbers default to old style, where 0 reads as o */
+:root[data-brand="beer"] .font-display,
+:root[data-brand="beer"] .font-serif {
+  font-variant-numeric: lining-nums;
+}
+
+:root[data-brand="beer"] .tv {
+  --color-panel: #2f1d12;
+  --color-soft: #3a2416;
+  --color-soft-2: #3a2416;
+  --color-subtle: #cbb79a;
+  --color-live: #3a2416;
+  --color-ink: #f3ead7;
+  --color-muted: #d5c3a6;
+  --color-line: #4d3220;
+  --color-foam: #1c110a;
+  --color-pink: #d6a943;
+  --color-up: #7fd6a0;
+  --color-down: #ff9a8a;
+  --color-up-soft: #173826;
+  --color-down-soft: #3d1a14;
+  color: var(--color-ink);
+}
+
+.font-pubsign {
+  font-family: var(--font-pubsign);
+}
+
+.font-chalk {
+  font-family: var(--font-chalk);
+}
+
+/* Gold leaf lettering on the pub fascia */
+.gilt {
+  background: linear-gradient(180deg, #f6dc8f 0%, #d6a943 45%, #a8781f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+}
+
+/* Painted wood: fine vertical grain over the base colour */
+.woodgrain {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 13px);
+}
+
+.chalkboard {
+  background-color: #1f2a24;
+  background-image: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.07), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, rgba(255, 255, 255, 0.05), transparent 55%);
+}
+
 /* Vivino bottle shots sit on white; multiply drops the white onto cream panels */
 .bottle {
   mix-blend-mode: multiply;
