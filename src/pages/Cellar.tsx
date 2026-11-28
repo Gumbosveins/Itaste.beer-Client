@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { RequireSignIn } from '../components/RequireSignIn'
+import { CellarGuide } from '../components/CellarGuide'
 import { OrderButton } from '../components/Ordering'
 import { ShareButton, ShareSheet } from '../components/ShareWine'
 import { Spinner, TopBar } from '../components/ui'
@@ -48,6 +49,7 @@ function CellarPage({ account }: { account: Account }) {
   const [cellar, setCellar] = useState<CellarWine[] | null>(null)
   const [filter, setFilter] = useState<CellarFilter>('all')
   const [sharing, setSharing] = useState<Beer | null>(null)
+  const [guide, setGuide] = useState(() => !guideHidden())
   const year = new Date().getFullYear()
 
   const load = useCallback(() => {
@@ -110,6 +112,11 @@ function CellarPage({ account }: { account: Account }) {
             )}
           </div>
           <div className="flex flex-wrap gap-2">
+            {!guide && (
+              <button type="button" onClick={() => setGuide(true)} className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-5 font-semibold transition hover:border-muted">
+                How it works
+              </button>
+            )}
             <Link to="/friends" className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-5 font-semibold transition hover:border-muted">
               Friends<CountBadge count={requestCount} label={`${requestCount} friend requests`} />
             </Link>
@@ -131,7 +138,21 @@ function CellarPage({ account }: { account: Account }) {
 
         {cellar === null && <div className="flex justify-center py-16 text-pink"><Spinner className="h-8 w-8" /></div>}
 
-        {cellar !== null && cellar.length === 0 && (
+        {cellar !== null && guide && (
+          <CellarGuide
+            cellar={cellar}
+            onFilter={(f) => {
+              setFilter(f)
+              document.getElementById('cellar-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+            onClose={() => {
+              setGuide(false)
+              hideGuide()
+            }}
+          />
+        )}
+
+        {cellar !== null && cellar.length === 0 && !guide && (
           <section className="panel px-6 py-14 text-center">
             <h2 className="font-display text-3xl">Your cellar is empty</h2>
             <p className="mx-auto mt-2 max-w-sm text-muted">Take a photo of a bottle or search by name. Add how many you have and when to drink them.</p>
@@ -143,7 +164,7 @@ function CellarPage({ account }: { account: Account }) {
 
         {cellar !== null && cellar.length > 0 && (
           <>
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Show">
+            <div id="cellar-list" className="flex scroll-mt-24 flex-wrap gap-2" role="tablist" aria-label="Show">
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
@@ -244,3 +265,22 @@ function CellarRow({ item, year, drunkView, onFavorite, onDrink }: CellarRowProp
 
 /** "20 Nov 2026" */
 const formatDrunkDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+const GUIDE_KEY = 'itaste:cellarGuideHidden'
+
+/** The guide shows until the person hides it; remembered in this browser only */
+function guideHidden(): boolean {
+  try {
+    return window.localStorage.getItem(GUIDE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function hideGuide(): void {
+  try {
+    window.localStorage.setItem(GUIDE_KEY, '1')
+  } catch {
+    // Storage blocked: the guide comes back on the next visit, which is harmless
+  }
+}
