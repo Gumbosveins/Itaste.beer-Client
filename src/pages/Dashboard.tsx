@@ -228,7 +228,7 @@ export default function Dashboard() {
   const currentIndex = data && current ? data.beverages.indexOf(current) + 1 : 0
 
   return (
-    <div className={`flex h-screen flex-col ${isWine ? 'bg-[#1a0a10]' : 'bg-foam'}`}>
+    <div className={`flex h-screen flex-col ${isWine ? 'bg-[#1a0a10]' : 'bg-[#0d1712]'}`}>
       <TopBar
         className={isWine ? 'border-b border-[#44222c] bg-[#1a0a10]' : undefined}
         title={data?.name}

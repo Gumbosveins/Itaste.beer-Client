@@ -100,20 +100,20 @@
 }
 
 :root[data-brand="beer"] .tv {
-  --color-panel: #2f1d12;
-  --color-soft: #3a2416;
-  --color-soft-2: #3a2416;
-  --color-subtle: #cbb79a;
-  --color-live: #3a2416;
+  --color-panel: #14231b;
+  --color-soft: #1c3025;
+  --color-soft-2: #1c3025;
+  --color-subtle: #b9c4b3;
+  --color-live: #21392b;
   --color-ink: #f3ead7;
-  --color-muted: #d5c3a6;
-  --color-line: #4d3220;
-  --color-foam: #1c110a;
+  --color-muted: #c4cbb8;
+  --color-line: #2a4132;
+  --color-foam: #0d1712;
   --color-pink: #d6a943;
   --color-up: #7fd6a0;
   --color-down: #ff9a8a;
-  --color-up-soft: #173826;
-  --color-down-soft: #3d1a14;
+  --color-up-soft: #1f4a31;
+  --color-down-soft: #4a1f19;
   color: var(--color-ink);
 }
 
