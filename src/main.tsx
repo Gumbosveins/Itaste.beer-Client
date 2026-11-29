@@ -8,6 +8,8 @@ import Home from './pages/Home'
 import WineHome from './pages/WineHome'
 import MyList from './pages/MyList'
 import SignIn from './pages/SignIn'
+import { RequireSignIn } from './components/RequireSignIn'
+import EmailLink from './pages/EmailLink'
 import Cellar from './pages/Cellar'
 import CellarAdd from './pages/CellarAdd'
 import CellarEdit from './pages/CellarEdit'
@@ -39,9 +41,9 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/" element={isWine ? <WineHome /> : <Home />} />
         <Route path="/howitworks" element={<How />} />
-        <Route path="/create" element={<CreateRoom />} />
+        <Route path="/create" element={<RequireSignIn>{() => <CreateRoom />}</RequireSignIn>} />
         <Route path="/roomcreate/:roomCode" element={<RoomSetup />} />
-        <Route path="/join" element={<JoinRoom />} />
+        <Route path="/join" element={<RequireSignIn>{() => <JoinRoom />}</RequireSignIn>} />
         <Route path="/opendashboard" element={<OpenDashboard />} />
         <Route path="/userRoom/:roomCode" element={<TasterRoom />} />
         <Route path="/dashboard/:roomCode/:pin" element={<Dashboard />} />
@@ -50,6 +52,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/wine/:beerId" element={<BeerStats />} />
         <Route path="/list" element={<MyList />} />
         <Route path="/signin" element={<SignIn />} />
+        <Route path="/signin/email" element={<EmailLink />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/account" element={<AccountPage />} />
         {isWine && (

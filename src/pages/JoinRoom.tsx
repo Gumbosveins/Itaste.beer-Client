@@ -15,7 +15,7 @@ export default function JoinRoom() {
   const [busy, setBusy] = useState(false)
   const auth = useAuth()
   // Signed in people join under their own name unless they choose another one
-  const accountName = auth.status === 'signedIn' ? firstName(auth.account) : null
+  const accountName = auth.status === 'signedIn' && auth.account.name ? firstName(auth.account) : null
   const username = typed ?? accountName ?? ''
   const askName = typed !== null || accountName === null
 

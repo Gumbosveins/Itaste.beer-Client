@@ -24,6 +24,7 @@ export interface AuthConfig {
   googleClientId: string | null
   appleServicesId: string | null
   devLogin: boolean
+  emailLogin: boolean
 }
 
 export interface LabelReading {
@@ -112,6 +113,10 @@ export const accountApi = {
   google: (idToken: string) => call<Account>('Auth/Google', json('POST', { idToken })),
   apple: (idToken: string, name: string | null) => call<Account>('Auth/Apple', json('POST', { idToken, name })),
   dev: (email: string, name: string) => call<Account>('Auth/Dev', json('POST', { email, name })),
+  emailStart: (email: string, name: string, next: string, wine: boolean) =>
+    call<void>('Auth/EmailStart', json('POST', { email, name, next, wine })),
+  emailLink: (token: string) => call<Account>('Auth/EmailLink', json('POST', { token })),
+  emailCode: (email: string, code: string) => call<Account>('Auth/EmailCode', json('POST', { email, code })),
   signOut: () => call<void>('Auth/SignOut', { method: 'POST' }),
   deleteAccount: () => call<void>('Auth/Account', { method: 'DELETE' }),
 

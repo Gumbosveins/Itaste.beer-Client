@@ -38,8 +38,8 @@ async function readError(res: Response): Promise<string> {
   return text
 }
 
-async function request<T>(path: string, init?: RequestInit, controller = 'Taster'): Promise<T> {
-  const res = await fetch(`${API_URL}/api/${controller}/${path}`, {
+async function request<T>(path: string, init?: RequestInit, controller = 'Taster', base = API_URL): Promise<T> {
+  const res = await fetch(`${base}/api/${controller}/${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init?.headers },
   })
@@ -60,12 +60,16 @@ function ensureOk<T extends ApiResult>(result: T): T {
 const post = <T>(path: string, body: unknown): Promise<T> =>
   request<T>(path, { method: 'POST', body: JSON.stringify(body) })
 
+/** Through /api on the site itself, so the session cookie goes along (joining and creating need a signed in account) */
+const postSigned = <T>(path: string, body: unknown): Promise<T> =>
+  request<T>(path, { method: 'POST', body: JSON.stringify(body), credentials: 'same-origin' }, 'Taster', '')
+
 const q = (params: Record<string, string | number | boolean>): string =>
   new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString()
 
 export const api = {
   createRoom: async (body: { roomName: string; pin: number; blind: boolean; revealCode: string }) =>
-    ensureOk(await post<CreateRoomResult>('CreateRoom', body)),
+    ensureOk(await postSigned<CreateRoomResult>('CreateRoom', body)),
 
   finishRoomCreation: async (body: {
     roomCode: string
@@ -75,7 +79,7 @@ export const api = {
   }) => ensureOk(await post<ApiResult>('FinishRoomCreation', body)),
 
   joinRoom: async (body: { roomCode: string; pin: number; username: string }) =>
-    ensureOk(await post<JoinRoomResult>('JoinRoom', body)),
+    ensureOk(await postSigned<JoinRoomResult>('JoinRoom', body)),
 
 
   addReview: async (body: {

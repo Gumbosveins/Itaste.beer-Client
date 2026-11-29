@@ -5,6 +5,7 @@ import { Button, Field, Spinner, TopBar } from '../components/ui'
 import { accountApi, useAuth, type AuthConfig } from '../lib/account'
 import { isWine } from '../lib/brand'
 import { devSignIn, renderGoogleButton, signInWithApple } from '../lib/signIn'
+import { EmailSignIn } from '../components/EmailSignIn'
 
 /** Only same site paths, so a crafted link cannot send people elsewhere after sign in */
 export function safeNext(next: string | null, fallback: string = isWine ? '/cellar' : '/'): string {
@@ -19,7 +20,7 @@ const COPY = isWine
     }
   : {
       title: 'Sign in',
-      text: 'Join tastings under your own name and keep your list of beers. The same account works on iTaste.wine.',
+      text: 'Sign in to join or host a tasting, under your own name. The same account works on iTaste.wine.',
       keep: 'for your account',
     }
 
@@ -79,7 +80,7 @@ export default function SignIn() {
         <section className="panel flex flex-col gap-4 p-6">
           {!config && !failed && <div className="flex justify-center py-6 text-pink"><Spinner className="h-8 w-8" /></div>}
           {failed && <p className="text-center text-muted">Sign in is not available right now. Try again in a moment.</p>}
-          {config && !config.googleClientId && !config.appleServicesId && !config.devLogin && (
+          {config && !config.googleClientId && !config.appleServicesId && !config.devLogin && !config.emailLogin && (
             <p className="text-center text-muted">Sign in opens very soon.</p>
           )}
           {config?.appleServicesId && (
@@ -94,6 +95,12 @@ export default function SignIn() {
             </button>
           )}
           {config?.googleClientId && <div ref={googleRef} className="flex min-h-12 w-full justify-center" />}
+          {config?.emailLogin && (
+            <div className={config.googleClientId || config.appleServicesId ? 'border-t border-line pt-4' : ''}>
+              {(config.googleClientId || config.appleServicesId) && <p className="mb-3 text-center text-sm text-muted">No Google or Apple? Use your email.</p>}
+              <EmailSignIn next={next} onDone={() => navigate(next, { replace: true })} />
+            </div>
+          )}
           {config?.devLogin && <DevSignIn onDone={() => navigate(next, { replace: true })} />}
         </section>
 
