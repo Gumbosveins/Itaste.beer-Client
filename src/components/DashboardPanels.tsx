@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { BeerImage, Button, HIDDEN, Spinner } from './ui'
 import { counted, fmt, userAverage, weightedAverage, type FlashColor, type UserAverage } from '../lib/scoring'
 import { brand } from '../lib/brand'
 import { vivinoRating, wineLine } from '../lib/wine'
+import { TasterWall, WALL_FROM } from './TasterWall'
 import type { BeverageReview, Dashboard, DashboardBeverage, DashboardUser, ReviewResults, ReviewType } from '../lib/types'
 
 const panel = 'panel min-h-0 overflow-y-auto'
@@ -90,6 +91,9 @@ function StateChip({ state, score }: { state: BeerState; score: number }) {
 }
 
 export function UserList({ users, roomCode, onDelete }: { users: DashboardUser[]; roomCode: string; onDelete: (id: string, name: string) => void }) {
+  if (users.length >= WALL_FROM) {
+    return <UserWall users={users} roomCode={roomCode} onDelete={onDelete} />
+  }
   return (
     <div className="p-6">
       <h2 className="font-display text-[40px] leading-none tracking-wide">Waiting for tasters</h2>
@@ -112,7 +116,39 @@ export function UserList({ users, roomCode, onDelete }: { users: DashboardUser[]
   )
 }
 
+function UserWall({ users, roomCode, onDelete }: { users: DashboardUser[]; roomCode: string; onDelete: (id: string, name: string) => void }) {
+  const cols = users.length > 60 ? 6 : users.length > 30 ? 5 : 4
+  return (
+    <div className="flex h-full flex-col p-6">
+      <div className="flex items-end justify-between gap-6">
+        <div>
+          <h2 className="font-display text-[40px] leading-none tracking-wide">Waiting for tasters</h2>
+          <p className="mt-2 text-muted">
+            Join at <b className="text-ink">{brand.site}</b> with room code <b className="font-mono tracking-widest text-pink">{roomCode}</b>. When everyone is in, open the first {brand.item} on the left.
+          </p>
+        </div>
+        <div className="shrink-0 text-right leading-none">
+          <div key={users.length} className="tilePop font-display text-[72px] text-pink tabular-nums">{users.length}</div>
+          <div className="mt-1 text-xs font-bold uppercase tracking-[0.12em] text-muted">tasters in</div>
+        </div>
+      </div>
+      <ol className="mt-5 grid content-start gap-1.5" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        {users.map((u) => (
+          <li key={u.id} className="reveal group flex min-w-0 items-center gap-2 rounded-[10px] bg-foam px-2 py-1">
+            <Avatar id={u.id} name={u.username} className="h-[22px] w-[22px] text-[11px]" />
+            <span className="flex-1 truncate text-sm font-semibold">{u.username}</span>
+            <button type="button" onClick={() => onDelete(u.id, u.username)} className="text-[11px] text-ink/30 opacity-0 transition group-hover:opacity-100 hover:text-red-600 focus:opacity-100">
+              Remove
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 interface CurrentBeerProps {
+  roomCode: string
   beverage: DashboardBeverage
   index: number
   total: number
@@ -124,12 +160,14 @@ interface CurrentBeerProps {
   onFinish: () => void
 }
 
-export function CurrentBeer({ beverage, index, total, hidden, busy, reviewTypes, allReviews, flashes, onFinish }: CurrentBeerProps) {
+export function CurrentBeer({ roomCode, beverage, index, total, hidden, busy, reviewTypes, allReviews, flashes, onFinish }: CurrentBeerProps) {
   const votes = counted(beverage.reviews).length
   const voters = beverage.reviews.length
   const pct = voters === 0 ? 0 : Math.round((votes / voters) * 100)
+  const [view, setView] = useScoreView(roomCode)
+  const wall = (view ?? (voters >= WALL_FROM ? 'grid' : 'table')) === 'grid'
   return (
-    <div className="flex min-h-full flex-col gap-3.5 px-6 py-5">
+    <div className={`flex flex-col gap-3.5 px-6 py-5 ${wall ? 'h-full' : 'min-h-full'}`}>
       <div className="flex items-center gap-4">
         <BeerImage src={beverage.imageUrlMed ?? beverage.imageUrlSm} hidden={hidden} className="h-[76px] w-[76px] shrink-0 ring-4 ring-pink" />
         <div className="min-w-0 flex-1">
@@ -151,15 +189,56 @@ export function CurrentBeer({ beverage, index, total, hidden, busy, reviewTypes,
         </div>
       </div>
 
-      <ReviewTable beverage={beverage} reviewTypes={reviewTypes} allReviews={allReviews} flashes={flashes} />
-
-      <div className="flex-1" />
+      {wall ? (
+        <TasterWall beverage={beverage} reviewTypes={reviewTypes} allReviews={allReviews} flashes={flashes} />
+      ) : (
+        <>
+          <ReviewTable beverage={beverage} reviewTypes={reviewTypes} allReviews={allReviews} flashes={flashes} />
+          <div className="flex-1" />
+        </>
+      )}
       <div className="flex flex-wrap items-center gap-4">
         <Button variant="green" className="h-[52px] px-6 text-base" busy={busy} onClick={onFinish}>
           Review finished, reveal score
         </Button>
-        <span className="text-[13px] text-ink/50">Green is above the taster's own average, red is below it</span>
+        <span className="flex-1 text-[13px] text-ink/50">
+          Green is above the taster's own average, red is below it{wall ? '. Gold, silver and bronze lead this round' : ''}
+        </span>
+        <ViewToggle grid={wall} onChange={(grid) => setView(grid ? 'grid' : 'table')} />
       </div>
+    </div>
+  )
+}
+
+type ScoreView = 'grid' | 'table'
+/** The host's own pick between grid and table for this room; null means pick by room size */
+function useScoreView(roomCode: string): [ScoreView | null, (view: ScoreView) => void] {
+  const key = `itaste.dashboardView.${roomCode.toUpperCase()}`
+  const [view, setView] = useState<ScoreView | null>(() => {
+    try {
+      const stored = localStorage.getItem(key)
+      return stored === 'grid' || stored === 'table' ? stored : null
+    } catch {
+      return null
+    }
+  })
+  const choose = (next: ScoreView) => {
+    setView(next)
+    try {
+      localStorage.setItem(key, next)
+    } catch {
+      // private mode; the choice still holds until the page reloads
+    }
+  }
+  return [view, choose]
+}
+
+function ViewToggle({ grid, onChange }: { grid: boolean; onChange: (grid: boolean) => void }) {
+  const option = (active: boolean) => `rounded-lg px-3.5 py-1.5 text-sm font-bold transition ${active ? 'bg-pink text-panel' : 'text-muted hover:text-ink'}`
+  return (
+    <div className="flex shrink-0 gap-1 rounded-xl bg-foam p-1" role="group" aria-label="Score view">
+      <button type="button" className={option(grid)} aria-pressed={grid} onClick={() => onChange(true)}>Grid</button>
+      <button type="button" className={option(!grid)} aria-pressed={!grid} onClick={() => onChange(false)}>Table</button>
     </div>
   )
 }

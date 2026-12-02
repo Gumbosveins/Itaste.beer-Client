@@ -193,3 +193,13 @@
 .pulse {
   animation: pulseHeart 1.2s ease-in-out infinite;
 }
+
+@keyframes tilePop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+.tilePop {
+  animation: tilePop 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}

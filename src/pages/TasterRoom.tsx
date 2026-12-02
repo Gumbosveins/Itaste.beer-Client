@@ -191,6 +191,7 @@ export default function TasterRoom() {
             const draft = drafts[beer.beverageId]
             const open = openId === beer.beverageId
             const live = liveId === beer.beverageId
+            const finished = beer.reviewFinished || finishedIds.has(beer.beverageId)
             const blind = room.isBlind
             const total = reviewTotal(draft?.values ?? {}, reviewTypes)
             return (
@@ -216,12 +217,14 @@ export default function TasterRoom() {
                             : `${beer.manufacturer} · ${beer.alcoholPercentage}% · IBU ${beer.ibu > 0 ? beer.ibu : 'N/A'}`
                         : draft?.reviewed
                           ? `You gave ${fmt(total)}`
-                          : live
+                          : finished
+                            ? 'Finished without your vote'
+                            : live
                             ? 'Open for voting'
                             : 'Locked until the host opens it'}
                     </span>
                   </span>
-                  {!open && <BeerChip live={live} reviewed={Boolean(draft?.reviewed)} finalScore={draft?.finalScore ?? -1} />}
+                  {!open && <BeerChip live={live} reviewed={Boolean(draft?.reviewed)} finished={finished} finalScore={draft?.finalScore ?? -1} />}
                 </button>
 
                 {open && draft && (
@@ -329,8 +332,15 @@ function MyListLink() {
   )
 }
 
-function BeerChip({ live, reviewed, finalScore }: { live: boolean; reviewed: boolean; finalScore: number }) {
-  if (reviewed && finalScore >= 0) {
+interface BeerChipProps {
+  live: boolean
+  reviewed: boolean
+  finished: boolean
+  finalScore: number
+}
+
+function BeerChip({ live, reviewed, finished, finalScore }: BeerChipProps) {
+  if ((reviewed || finished) && finalScore >= 0) {
     return <span className="shrink-0 rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white">Final {fmt(finalScore)}</span>
   }
   if (live) {
@@ -338,6 +348,9 @@ function BeerChip({ live, reviewed, finalScore }: { live: boolean; reviewed: boo
   }
   if (reviewed) {
     return <span className="shrink-0 rounded-full bg-[#ddf5e8] px-2.5 py-1 text-xs font-bold text-[#0f8a4e]">Sent</span>
+  }
+  if (finished) {
+    return <span className="shrink-0 rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white">Finished</span>
   }
   return <span className="shrink-0 rounded-full bg-[#f1eeeb] px-2.5 py-1 text-xs font-bold text-muted">Up next</span>
 }

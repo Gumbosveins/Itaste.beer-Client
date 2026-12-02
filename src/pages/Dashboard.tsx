@@ -15,6 +15,7 @@ import { brand, isWine } from '../lib/brand'
 import type { BeverageReview, Dashboard as DashboardData, DashboardBeverage, DashboardUser, NewUserJoinedEvent } from '../lib/types'
 
 const FLASH_MS = 2500
+const BELL_GAP_MS = 400
 const REVEAL_STEP_MS = 1000
 const REVEAL_STEPS = 6
 const FINISH_APPLY_MS = 7100
@@ -44,6 +45,7 @@ export default function Dashboard() {
   const [currentId, setCurrentId] = useState<number | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [flashes, setFlashes] = useState<Record<string, FlashColor>>({})
+  const lastBellRef = useRef(0)
   const [reveal, setReveal] = useState<RevealState | null>(null)
   const currentRef = useRef<number | null>(null)
   currentRef.current = currentId
@@ -104,7 +106,9 @@ export default function Dashboard() {
     },
     NewReview: (review: BeverageReview) => {
       const before = dataRef.current?.beverages.find((b) => b.beverageId === review.beverageId)?.reviews.find((r) => r.userId === review.userId)
-      if (review.beverageId === currentRef.current && !before?.includeInCalculations) {
+      // A big room votes in a burst; one bell per short window keeps it from turning into noise
+      if (review.beverageId === currentRef.current && !before?.includeInCalculations && Date.now() - lastBellRef.current > BELL_GAP_MS) {
+        lastBellRef.current = Date.now()
         playSound('/sounds/bell.wav')
       }
       setData((prev) => {
@@ -263,6 +267,7 @@ export default function Dashboard() {
               <ResultReveal reveal={reveal} hidden={hidden} />
             ) : current ? (
               <CurrentBeer
+                roomCode={data.code}
                 beverage={current}
                 index={currentIndex}
                 total={data.beverages.length}
