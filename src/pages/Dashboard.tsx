@@ -5,6 +5,7 @@ import { IconButton, Logo, Spinner, TopBar } from '../components/ui'
 import { EditIcon, EyeIcon, EyeOffIcon, PowerIcon } from '../components/icons'
 import { EditRoomPanel } from '../components/EditRoomPanel'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { JoinQr } from '../components/JoinQr'
 import { BeerList, CurrentBeer, Leaderboard, ResultReveal, UserList, type RevealState } from '../components/DashboardPanels'
 import { DonateButton } from '../components/DonateButton'
 import { api, editRoom, errorMessage } from '../lib/api'
@@ -242,6 +243,7 @@ export default function Dashboard() {
               <span className="mr-2 hidden items-center gap-3 md:flex">
                 <span className="text-sm text-white/85">Join at <b className="text-white">{brand.site}</b> with</span>
                 <span className={`rounded-[10px] pl-4 pr-2 pt-0.5 font-display text-[34px] leading-tight tracking-[0.25em] ${isWine ? 'rounded-full bg-foam px-5 text-cellar' : 'bg-white text-pink'}`}>{data.code}</span>
+                <JoinQr roomCode={data.code} pin={pin} className="h-12 w-12 p-0.5" />
               </span>
             )}
             <span className="hidden lg:block"><DonateButton /></span>
@@ -279,7 +281,7 @@ export default function Dashboard() {
                 onFinish={() => void finishReview(current)}
               />
             ) : (
-              <UserList users={data.users} roomCode={data.code} onDelete={(id) => setPendingUser(data.users.find((u) => u.id === id) ?? null)} />
+              <UserList users={data.users} roomCode={data.code} pin={pin} onDelete={(id) => setPendingUser(data.users.find((u) => u.id === id) ?? null)} />
             )}
           </section>
           <Leaderboard data={data} hidden={hidden} />

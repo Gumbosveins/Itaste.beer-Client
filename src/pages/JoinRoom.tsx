@@ -1,16 +1,18 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button, Card, Field, FormPage } from '../components/ui'
 import { firstName, useAuth } from '../lib/account'
 import { api, errorMessage } from '../lib/api'
-import { writeSession } from '../lib/session'
+import { hasTasterSession, readSession, writeSession } from '../lib/session'
 
 export default function JoinRoom() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [roomCode, setRoomCode] = useState(() => (params.get('code') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))
-  const [pin, setPin] = useState('')
+  const [pin, setPin] = useState(() => (params.get('pin') ?? '').replace(/\D/g, '').slice(0, 4))
+  // A QR link carries both, so a signed in taster goes straight in without touching the form
+  const fromLink = useRef(roomCode.length === 4 && pin.length === 4)
   const [typed, setTyped] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const auth = useAuth()
@@ -21,20 +23,41 @@ export default function JoinRoom() {
 
   const valid = roomCode.length === 4 && /^\d{4}$/.test(pin) && username.trim().length > 0
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!valid) {
-      return
-    }
+  const join = useCallback(async () => {
     setBusy(true)
     try {
       const result = await api.joinRoom({ roomCode, pin: Number(pin), username: username.trim() })
       writeSession({ userId: result.userId, roomCode, pin, username: username.trim() })
-      navigate(`/userRoom/${roomCode}`)
+      navigate(`/userRoom/${roomCode}`, { replace: true })
     } catch (error) {
       toast.error(errorMessage(error))
       setBusy(false)
     }
+  }, [navigate, pin, roomCode, username])
+
+  useEffect(() => {
+    if (!fromLink.current || !valid) {
+      return
+    }
+    fromLink.current = false
+    // Scanning the same code twice must not add the taster a second time
+    const session = readSession()
+    if (hasTasterSession(session) && session.roomCode === roomCode) {
+      navigate(`/userRoom/${roomCode}`, { replace: true })
+      return
+    }
+    if (askName) {
+      return
+    }
+    void join()
+  }, [askName, join, navigate, roomCode, valid])
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!valid) {
+      return
+    }
+    void join()
   }
 
   return (

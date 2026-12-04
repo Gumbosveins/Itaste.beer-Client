@@ -3,6 +3,7 @@ import { BeerImage, Button, HIDDEN, Spinner } from './ui'
 import { counted, fmt, userAverage, weightedAverage, type FlashColor, type UserAverage } from '../lib/scoring'
 import { brand } from '../lib/brand'
 import { vivinoRating, wineLine } from '../lib/wine'
+import { JoinQr } from './JoinQr'
 import { TasterWall, WALL_FROM } from './TasterWall'
 import type { BeverageReview, Dashboard, DashboardBeverage, DashboardUser, ReviewResults, ReviewType } from '../lib/types'
 
@@ -90,16 +91,28 @@ function StateChip({ state, score }: { state: BeerState; score: number }) {
   return <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${styles[state]}`}>{label[state]}</span>
 }
 
-export function UserList({ users, roomCode, onDelete }: { users: DashboardUser[]; roomCode: string; onDelete: (id: string, name: string) => void }) {
+interface UserListProps {
+  users: DashboardUser[]
+  roomCode: string
+  pin: string
+  onDelete: (id: string, name: string) => void
+}
+
+export function UserList({ users, roomCode, pin, onDelete }: UserListProps) {
   if (users.length >= WALL_FROM) {
-    return <UserWall users={users} roomCode={roomCode} onDelete={onDelete} />
+    return <UserWall users={users} roomCode={roomCode} pin={pin} onDelete={onDelete} />
   }
   return (
     <div className="p-6">
-      <h2 className="font-display text-[40px] leading-none tracking-wide">Waiting for tasters</h2>
-      <p className="mt-2 text-muted">
-        Join at <b className="text-ink">{brand.site}</b> with room code <b className="font-mono tracking-widest text-pink">{roomCode}</b>. When everyone is in, open the first {brand.item} on the left.
-      </p>
+      <div className="flex items-start justify-between gap-6">
+        <div>
+          <h2 className="font-display text-[40px] leading-none tracking-wide">Waiting for tasters</h2>
+          <p className="mt-2 text-muted">
+            Scan the code with your phone camera, or join at <b className="text-ink">{brand.site}</b> with room code <b className="font-mono tracking-widest text-pink">{roomCode}</b>. When everyone is in, open the first {brand.item} on the left.
+          </p>
+        </div>
+        <JoinQr roomCode={roomCode} pin={pin} className="h-44 w-44 shrink-0 p-1 shadow-lg" />
+      </div>
       <h3 className="mt-6 text-xs font-bold uppercase tracking-[0.12em] text-muted">{users.length} {users.length === 1 ? 'taster' : 'tasters'}</h3>
       <ol className="mt-3 grid gap-2 sm:grid-cols-2">
         {users.map((u) => (
@@ -116,7 +129,7 @@ export function UserList({ users, roomCode, onDelete }: { users: DashboardUser[]
   )
 }
 
-function UserWall({ users, roomCode, onDelete }: { users: DashboardUser[]; roomCode: string; onDelete: (id: string, name: string) => void }) {
+function UserWall({ users, roomCode, pin, onDelete }: UserListProps) {
   const cols = users.length > 60 ? 6 : users.length > 30 ? 5 : 4
   return (
     <div className="flex h-full flex-col p-6">
@@ -124,9 +137,10 @@ function UserWall({ users, roomCode, onDelete }: { users: DashboardUser[]; roomC
         <div>
           <h2 className="font-display text-[40px] leading-none tracking-wide">Waiting for tasters</h2>
           <p className="mt-2 text-muted">
-            Join at <b className="text-ink">{brand.site}</b> with room code <b className="font-mono tracking-widest text-pink">{roomCode}</b>. When everyone is in, open the first {brand.item} on the left.
+            Scan the code, or join at <b className="text-ink">{brand.site}</b> with room code <b className="font-mono tracking-widest text-pink">{roomCode}</b>. When everyone is in, open the first {brand.item} on the left.
           </p>
         </div>
+        <JoinQr roomCode={roomCode} pin={pin} className="h-36 w-36 shrink-0 p-1 shadow-lg" />
         <div className="shrink-0 text-right leading-none">
           <div key={users.length} className="tilePop font-display text-[72px] text-pink tabular-nums">{users.length}</div>
           <div className="mt-1 text-xs font-bold uppercase tracking-[0.12em] text-muted">tasters in</div>
