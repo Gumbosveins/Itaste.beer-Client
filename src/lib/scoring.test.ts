@@ -85,6 +85,13 @@ describe('scoreMoods', () => {
     expect(moods.has('mid')).toBe(false)
   })
 
+  it('works on a 0 to 10 room too', () => {
+    const moods = scoreMoods(room({ kind: [7.4, 7.1, 7.6], a: [6.6, 6.5, 6.7], b: [6.5, 6.4, 6.6], harsh: [5.9, 5.8, 6.0] }))
+    expect(moods.get('kind')).toBe('santa')
+    expect(moods.get('harsh')).toBe('grinch')
+    expect(moods.has('a')).toBe(false)
+  })
+
   it('waits for three votes before judging anyone', () => {
     const moods = scoreMoods(room({ kind: [95, 95], fair: [60, 60], harsh: [20, 20] }))
     expect(moods.size).toBe(0)

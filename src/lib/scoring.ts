@@ -97,10 +97,10 @@ export type ScoreMood = 'santa' | 'grinch'
 
 /** Votes a taster needs before the room judges how they score */
 const MOOD_MIN_VOTES = 3
-/** Points above or below the others on the same beers that earn a hat */
-const MOOD_GAP = 8
+/** How far above or below the others on the same beers earns a hat, as a share of the room's average score (scores run 0 to 10 or 0 to 100) */
+const MOOD_GAP_SHARE = 0.05
 /** At most this many tasters wear each hat */
-const MOOD_MAX = 3
+const MOOD_MAX = 2
 
 /**
  * Santa for the tasters who score well above everyone else on the same beers, grinch for those well below.
@@ -118,8 +118,9 @@ export function scoreMoods(allReviews: BeverageReview[]): Map<string, ScoreMood>
       return { userId, count: mine.length, gap: mean(mine.map((r) => r.totalScore - (beerMean.get(r.beverageId) ?? r.totalScore))) }
     })
     .filter((g) => g.count >= MOOD_MIN_VOTES)
-  const santas = gaps.filter((g) => g.gap >= MOOD_GAP).sort((a, b) => b.gap - a.gap).slice(0, MOOD_MAX)
-  const grinches = gaps.filter((g) => g.gap <= -MOOD_GAP).sort((a, b) => a.gap - b.gap).slice(0, MOOD_MAX)
+  const minGap = mean(votes.map((r) => r.totalScore)) * MOOD_GAP_SHARE
+  const santas = gaps.filter((g) => g.gap >= minGap).sort((a, b) => b.gap - a.gap).slice(0, MOOD_MAX)
+  const grinches = gaps.filter((g) => g.gap <= -minGap).sort((a, b) => a.gap - b.gap).slice(0, MOOD_MAX)
   return new Map<string, ScoreMood>([
     ...santas.map((g): [string, ScoreMood] => [g.userId, 'santa']),
     ...grinches.map((g): [string, ScoreMood] => [g.userId, 'grinch']),
