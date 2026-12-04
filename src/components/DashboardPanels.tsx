@@ -25,13 +25,16 @@ function Avatar({ id, name, className = 'h-[34px] w-[34px] text-sm' }: { id: str
   )
 }
 
-type BeerState = 'done' | 'live' | 'next'
+type BeerState = 'done' | 'live' | 'next' | 'later'
 
-function beerState(beer: DashboardBeverage, currentId: number | null): BeerState {
+function beerState(beer: DashboardBeverage, currentId: number | null, nextId: number | null): BeerState {
   if (beer.reviewFinished) {
     return 'done'
   }
-  return beer.beverageId === currentId ? 'live' : 'next'
+  if (beer.beverageId === currentId) {
+    return 'live'
+  }
+  return beer.beverageId === nextId ? 'next' : 'later'
 }
 
 interface BeerListProps {
@@ -44,6 +47,8 @@ interface BeerListProps {
 
 export function BeerList({ data, hidden, currentId, busyId, onOpen }: BeerListProps) {
   const done = data.beverages.filter((b) => b.reviewFinished).length
+  // Only the first one still waiting is up next, the rest just wait their turn
+  const nextId = data.beverages.find((b) => !b.reviewFinished && b.beverageId !== currentId)?.beverageId ?? null
   return (
     <section className={`${panel} p-[18px]`}>
       <div className="flex items-baseline justify-between px-1 pb-2">
@@ -52,7 +57,7 @@ export function BeerList({ data, hidden, currentId, busyId, onOpen }: BeerListPr
       </div>
       <ol className="space-y-1.5">
         {data.beverages.map((beer, i) => {
-          const state = beerState(beer, currentId)
+          const state = beerState(beer, currentId, nextId)
           return (
             <li key={beer.beverageId}>
               <button
@@ -82,12 +87,15 @@ export function BeerList({ data, hidden, currentId, busyId, onOpen }: BeerListPr
 }
 
 function StateChip({ state, score }: { state: BeerState; score: number }) {
-  const styles: Record<BeerState, string> = {
+  if (state === 'later') {
+    return null
+  }
+  const styles: Record<Exclude<BeerState, 'later'>, string> = {
     done: 'bg-ink text-panel',
     live: 'bg-pink text-panel',
     next: 'bg-soft-2 text-muted',
   }
-  const label: Record<BeerState, string> = { done: fmt(score), live: 'Live', next: 'Up next' }
+  const label: Record<Exclude<BeerState, 'later'>, string> = { done: fmt(score), live: 'Live', next: 'Up next' }
   return <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${styles[state]}`}>{label[state]}</span>
 }
 
