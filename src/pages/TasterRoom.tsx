@@ -149,8 +149,8 @@ export default function TasterRoom() {
     }
   }, [tastingOver, room])
 
+  // The session stays, so the front page offers a way back into the room
   const leave = () => {
-    clearSession()
     navigate('/')
   }
 
