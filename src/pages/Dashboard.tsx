@@ -243,7 +243,7 @@ export default function Dashboard() {
               <span className="mr-2 hidden items-center gap-3 md:flex">
                 <span className="text-sm text-white/85">Join at <b className="text-white">{brand.site}</b> with</span>
                 <span className={`rounded-[10px] pl-4 pr-2 pt-0.5 font-display text-[34px] leading-tight tracking-[0.25em] ${isWine ? 'rounded-full bg-foam px-5 text-cellar' : 'bg-white text-pink'}`}>{data.code}</span>
-                <JoinQr roomCode={data.code} pin={pin} className="h-12 w-12 p-0.5" />
+                <JoinQr roomCode={data.code} pin={pin} logo={false} className="h-12 w-12" />
               </span>
             )}
             <span className="hidden lg:block"><DonateButton /></span>

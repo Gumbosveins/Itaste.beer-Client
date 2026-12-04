@@ -111,7 +111,7 @@ export function UserList({ users, roomCode, pin, onDelete }: UserListProps) {
             Scan the code with your phone camera, or join at <b className="text-ink">{brand.site}</b> with room code <b className="font-mono tracking-widest text-pink">{roomCode}</b>. When everyone is in, open the first {brand.item} on the left.
           </p>
         </div>
-        <JoinQr roomCode={roomCode} pin={pin} className="h-44 w-44 shrink-0 p-1 shadow-lg" />
+        <JoinQr roomCode={roomCode} pin={pin} className="h-64 w-64 shrink-0 shadow-xl" />
       </div>
       <h3 className="mt-6 text-xs font-bold uppercase tracking-[0.12em] text-muted">{users.length} {users.length === 1 ? 'taster' : 'tasters'}</h3>
       <ol className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -140,7 +140,7 @@ function UserWall({ users, roomCode, pin, onDelete }: UserListProps) {
             Scan the code, or join at <b className="text-ink">{brand.site}</b> with room code <b className="font-mono tracking-widest text-pink">{roomCode}</b>. When everyone is in, open the first {brand.item} on the left.
           </p>
         </div>
-        <JoinQr roomCode={roomCode} pin={pin} className="h-36 w-36 shrink-0 p-1 shadow-lg" />
+        <JoinQr roomCode={roomCode} pin={pin} className="h-48 w-48 shrink-0 shadow-xl" />
         <div className="shrink-0 text-right leading-none">
           <div key={users.length} className="tilePop font-display text-[72px] text-pink tabular-nums">{users.length}</div>
           <div className="mt-1 text-xs font-bold uppercase tracking-[0.12em] text-muted">tasters in</div>
