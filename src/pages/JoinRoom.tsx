@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button, Card, Field, FormPage } from '../components/ui'
-import { firstName, useAuth } from '../lib/account'
+import { useAuth } from '../lib/account'
 import { api, errorMessage } from '../lib/api'
 import { hasTasterSession, readSession, writeSession } from '../lib/session'
 
@@ -17,7 +17,7 @@ export default function JoinRoom() {
   const [busy, setBusy] = useState(false)
   const auth = useAuth()
   // Signed in people join under their own name unless they choose another one
-  const accountName = auth.status === 'signedIn' && auth.account.name ? firstName(auth.account) : null
+  const accountName = auth.status === 'signedIn' && auth.account.name ? auth.account.name.trim().slice(0, 50) : null
   const username = typed ?? accountName ?? ''
   const askName = typed !== null || accountName === null
 
