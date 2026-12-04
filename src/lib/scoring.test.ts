@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flashColor, reviewTotal, soundForScore, userAverage, weightedAverage } from './scoring'
+import { flashColor, reviewTotal, scoreMoods, soundForScore, userAverage, weightedAverage } from './scoring'
 import type { BeverageReview, ReviewType } from './types'
 
 const types: ReviewType[] = [
@@ -68,5 +68,30 @@ describe('thresholds', () => {
     expect(flashColor(9.5).background).toBe('#008000')
     expect(soundForScore(1)).toBe('/sounds/boo.mp3')
     expect(soundForScore(9)).toBe('/sounds/uefa.mp3')
+  })
+})
+
+describe('scoreMoods', () => {
+  const r = (userId: string, beverageId: number, totalScore: number): BeverageReview =>
+    ({ id: 0, username: userId, userId, beverageId, totalScore, parts: null, comment: null, includeInCalculations: true })
+  const room = (scores: Record<string, number[]>): BeverageReview[] =>
+    Object.entries(scores).flatMap(([user, list]) => list.map((s, beer) => r(user, beer + 1, s)))
+
+  it('marks the generous taster santa and the harsh one grinch', () => {
+    const moods = scoreMoods(room({ kind: [90, 92, 88], fair: [70, 72, 68], mid: [71, 70, 69], harsh: [40, 45, 42] }))
+    expect(moods.get('kind')).toBe('santa')
+    expect(moods.get('harsh')).toBe('grinch')
+    expect(moods.has('fair')).toBe(false)
+    expect(moods.has('mid')).toBe(false)
+  })
+
+  it('waits for three votes before judging anyone', () => {
+    const moods = scoreMoods(room({ kind: [95, 95], fair: [60, 60], harsh: [20, 20] }))
+    expect(moods.size).toBe(0)
+  })
+
+  it('ignores reviews that do not count', () => {
+    const reviews = room({ a: [70, 70, 70], b: [70, 70, 70], c: [70, 70, 70] }).concat({ ...r('x', 1, 0), includeInCalculations: false })
+    expect(scoreMoods(reviews).size).toBe(0)
   })
 })

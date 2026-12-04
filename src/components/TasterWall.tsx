@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { fmt, userAverage, type FlashColor } from '../lib/scoring'
+import { MoodBadge } from './MoodBadge'
+import { fmt, userAverage, type FlashColor, type ScoreMood } from '../lib/scoring'
 import type { BeverageReview, DashboardBeverage, ReviewType } from '../lib/types'
 
 /** From this many tasters the full score table no longer fits a TV, so the grid is the default */
@@ -16,6 +17,7 @@ interface TasterWallProps {
   reviewTypes: ReviewType[]
   allReviews: BeverageReview[]
   flashes: Record<string, FlashColor>
+  moods: Map<string, ScoreMood>
 }
 
 interface PartCell {
@@ -34,6 +36,7 @@ interface Tile {
   average: number
   parts: PartCell[]
   medal: number
+  mood: ScoreMood | undefined
 }
 
 const tone = (value: number, average: number): Tone => {
@@ -46,7 +49,7 @@ const tone = (value: number, average: number): Tone => {
   return 'even'
 }
 
-function buildTiles(beverage: DashboardBeverage, types: ReviewType[], allReviews: BeverageReview[]): Tile[] {
+function buildTiles(beverage: DashboardBeverage, types: ReviewType[], allReviews: BeverageReview[], moods: Map<string, ScoreMood>): Tile[] {
   const ranked = beverage.reviews
     .filter((r) => r.includeInCalculations)
     .sort((a, b) => b.totalScore - a.totalScore)
@@ -68,6 +71,7 @@ function buildTiles(beverage: DashboardBeverage, types: ReviewType[], allReviews
       average: ave.aveScore,
       parts,
       medal: ranked.indexOf(review.userId),
+      mood: moods.get(review.userId),
     }
   })
 }
@@ -90,9 +94,9 @@ function layout(count: number, detailed: boolean): { cols: number; rows: number 
   return { cols, rows: Math.ceil(count / cols) }
 }
 
-export function TasterWall({ beverage, reviewTypes, allReviews, flashes }: TasterWallProps) {
+export function TasterWall({ beverage, reviewTypes, allReviews, flashes, moods }: TasterWallProps) {
   const types = useMemo(() => [...reviewTypes].sort((a, b) => a.displayOrder - b.displayOrder), [reviewTypes])
-  const tiles = useMemo(() => buildTiles(beverage, types, allReviews), [beverage, types, allReviews])
+  const tiles = useMemo(() => buildTiles(beverage, types, allReviews, moods), [beverage, types, allReviews, moods])
   const detailed = tiles.length <= DETAILED_UP_TO
   const { cols, rows } = layout(tiles.length, detailed)
 
@@ -130,7 +134,10 @@ export function TasterWall({ beverage, reviewTypes, allReviews, flashes }: Taste
 function CompactTile({ tile, small }: { tile: Tile; small: boolean }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-1.5">
-      <span className={`w-full truncate text-center font-semibold ${small ? 'text-[12px]' : 'text-sm'} ${tile.voted ? 'text-ink/80' : ''}`}>{tile.review.username}</span>
+      <span className={`flex w-full min-w-0 items-center justify-center gap-1 font-semibold ${small ? 'text-[12px]' : 'text-sm'} ${tile.voted ? 'text-ink/80' : ''}`}>
+        <span className="truncate">{tile.review.username}</span>
+        <MoodBadge mood={tile.mood} className={small ? "h-5 w-5 text-base" : "h-6 w-6 text-xl"} />
+      </span>
       <span className={`font-display leading-none tabular-nums ${small ? 'text-[24px]' : 'text-[32px]'} ${tile.voted ? '' : 'animate-pulse'}`}>
         {tile.voted ? fmt(tile.review.totalScore, 1) : '…'}
       </span>
@@ -142,7 +149,10 @@ function DetailedTile({ tile }: { tile: Tile }) {
   return (
     <div className="flex flex-1 flex-col justify-between gap-1 p-3">
       <div className="flex min-w-0 items-baseline justify-between gap-2 pr-6">
-        <span className={`truncate text-base font-bold ${tile.voted ? 'text-ink' : ''}`}>{tile.review.username}</span>
+        <span className={`flex min-w-0 items-center gap-1.5 text-base font-bold ${tile.voted ? 'text-ink' : ''}`}>
+          <span className="truncate">{tile.review.username}</span>
+          <MoodBadge mood={tile.mood} className="h-8 w-8 text-[26px]" />
+        </span>
         <span className="shrink-0 text-[11px] tabular-nums text-ink/45">avg {fmt(tile.average)}</span>
       </div>
       <div className="flex min-w-0 items-end justify-between gap-3">

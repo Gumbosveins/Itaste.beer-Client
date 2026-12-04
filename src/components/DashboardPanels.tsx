@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { BeerImage, Button, HIDDEN, Spinner } from './ui'
-import { counted, fmt, userAverage, weightedAverage, type FlashColor, type UserAverage } from '../lib/scoring'
+import { counted, fmt, scoreMoods, userAverage, weightedAverage, type FlashColor, type ScoreMood, type UserAverage } from '../lib/scoring'
 import { brand } from '../lib/brand'
 import { vivinoRating, wineLine } from '../lib/wine'
 import { JoinQr } from './JoinQr'
 import { TasterWall, WALL_FROM } from './TasterWall'
+import { MoodBadge } from './MoodBadge'
 import type { BeverageReview, Dashboard, DashboardBeverage, DashboardUser, ReviewResults, ReviewType } from '../lib/types'
 
 const panel = 'panel min-h-0 overflow-y-auto'
@@ -188,6 +189,7 @@ export function CurrentBeer({ roomCode, beverage, index, total, hidden, busy, re
   const pct = voters === 0 ? 0 : Math.round((votes / voters) * 100)
   const [view, setView] = useScoreView(roomCode)
   const wall = (view ?? (voters >= WALL_FROM ? 'grid' : 'table')) === 'grid'
+  const moods = useMemo(() => scoreMoods(allReviews), [allReviews])
   return (
     <div className={`flex flex-col gap-3.5 px-6 py-5 ${wall ? 'h-full' : 'min-h-full'}`}>
       <div className="flex items-center gap-4">
@@ -212,10 +214,10 @@ export function CurrentBeer({ roomCode, beverage, index, total, hidden, busy, re
       </div>
 
       {wall ? (
-        <TasterWall beverage={beverage} reviewTypes={reviewTypes} allReviews={allReviews} flashes={flashes} />
+        <TasterWall beverage={beverage} reviewTypes={reviewTypes} allReviews={allReviews} flashes={flashes} moods={moods} />
       ) : (
         <>
-          <ReviewTable beverage={beverage} reviewTypes={reviewTypes} allReviews={allReviews} flashes={flashes} />
+          <ReviewTable beverage={beverage} reviewTypes={reviewTypes} allReviews={allReviews} flashes={flashes} moods={moods} />
           <div className="flex-1" />
         </>
       )}
@@ -270,6 +272,7 @@ interface ReviewTableProps {
   reviewTypes: ReviewType[]
   allReviews: BeverageReview[]
   flashes: Record<string, FlashColor>
+  moods: Map<string, ScoreMood>
 }
 
 const UP = 'text-up'
@@ -298,7 +301,7 @@ function totalPill(review: BeverageReview, ave: UserAverage): string {
   return 'bg-soft-2 text-ink'
 }
 
-function ReviewTable({ beverage, reviewTypes, allReviews, flashes }: ReviewTableProps) {
+function ReviewTable({ beverage, reviewTypes, allReviews, flashes, moods }: ReviewTableProps) {
   const types = useMemo(() => [...reviewTypes].sort((a, b) => a.displayOrder - b.displayOrder), [reviewTypes])
 
   const rows = useMemo(() => {
@@ -337,7 +340,7 @@ function ReviewTable({ beverage, reviewTypes, allReviews, flashes }: ReviewTable
             <div className="flex min-w-0 items-center gap-2.5">
               <Avatar id={review.userId} name={review.username} />
               <div className="min-w-0">
-                <div className="truncate text-base font-bold">{review.username}</div>
+                <div className="flex min-w-0 items-center gap-1.5 text-base font-bold"><span className="truncate">{review.username}</span><MoodBadge mood={moods.get(review.userId)} className="h-8 w-8 text-[26px]" /></div>
                 <div className="truncate text-[13px] italic text-muted">
                   {voted ? (review.comment ? `“${review.comment}”` : '') : 'still tasting'}
                 </div>
