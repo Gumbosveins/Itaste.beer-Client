@@ -141,8 +141,15 @@ export default function Dashboard() {
     void reload()
   })
 
+  const showJoin = () => {
+    setCurrentId(null)
+    setReveal(null)
+  }
+
   const openBeer = async (beer: DashboardBeverage) => {
+    // Clicking the open beer again goes back to the tasters and the big join code; voting stays open
     if (beer.beverageId === currentId && !reveal) {
+      showJoin()
       return
     }
     setBusyId(beer.beverageId)
@@ -243,7 +250,9 @@ export default function Dashboard() {
               <span className="mr-2 hidden items-center gap-3 md:flex">
                 <span className="text-sm text-white/85">Join at <b className="text-white">{brand.site}</b> with</span>
                 <span className={`rounded-[10px] pl-4 pr-2 pt-0.5 font-display text-[34px] leading-tight tracking-[0.25em] ${isWine ? 'rounded-full bg-foam px-5 text-cellar' : 'bg-white text-pink'}`}>{data.code}</span>
-                <JoinQr roomCode={data.code} pin={pin} logo={false} className="h-12 w-12" />
+                <button type="button" onClick={showJoin} aria-label="Show the join code big" title="Show the join code big" className="rounded-2xl transition hover:scale-105">
+                  <JoinQr roomCode={data.code} pin={pin} logo={false} className="h-12 w-12" />
+                </button>
               </span>
             )}
             <span className="hidden lg:block"><DonateButton /></span>
