@@ -116,6 +116,8 @@ export const stats = {
 
 export const wines = {
   search: (query: string) => request<WineSearchResult[]>(`Search?${q({ query })}`, undefined, 'Wine'),
+  /** Rolf Johansen & Co. wines, listed before the host searches */
+  featured: () => request<WineSearchResult[]>('Featured', undefined, 'Wine'),
   save: (wineId: number, vintageId: number) =>
     request<Beer>('Save', { method: 'POST', body: JSON.stringify({ wineId, vintageId }) }, 'Wine'),
 }

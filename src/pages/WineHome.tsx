@@ -89,10 +89,11 @@ export default function WineHome() {
         </div>
 
         <div className="flex min-w-0 flex-[1_1_420px] justify-center">
-          <div className="relative flex h-[520px] w-full max-w-[500px] items-end justify-center gap-1 overflow-hidden rounded-t-[260px] rounded-b-[28px] border border-line bg-white px-8 pb-14 sm:h-[600px]">
-            <img src="/wine/musar.png" alt="Château Musar Rouge" className="bottle h-[320px] w-auto -translate-y-1.5 sm:h-[380px]" />
-            <img src="/wine/tignanello.png" alt="Antinori Tignanello" className="bottle h-[380px] w-auto sm:h-[450px]" />
-            <img src="/wine/domp.png" alt="Dom Pérignon Brut" className="bottle h-[320px] w-auto -translate-y-1.5 sm:h-[380px]" />
+          <div className="relative flex h-[520px] w-full max-w-[560px] items-end justify-center gap-1 overflow-hidden rounded-t-[280px] rounded-b-[28px] border border-line bg-white px-6 pb-14 sm:h-[600px]">
+            <img src="/wine/musar.png" alt="Château Musar Rouge" className="bottle h-[300px] w-auto min-w-0 object-contain -translate-y-1.5 sm:h-[370px]" />
+            <img src="/wine/tignanello.png" alt="Antinori Tignanello" className="bottle h-[360px] w-auto min-w-0 object-contain sm:h-[440px]" />
+            <img src="/wine/domp.png" alt="Dom Pérignon Brut" className="bottle h-[300px] w-auto min-w-0 object-contain -translate-y-1.5 sm:h-[370px]" />
+            <img src="/wine/elisabeth.png" alt="Billecart Salmon Cuvée Elisabeth Salmon Rosé" className="bottle h-[300px] w-auto min-w-0 object-contain -translate-y-1.5 sm:h-[370px]" />
             <div className="absolute inset-x-0 bottom-0 h-14 border-t border-line bg-[#efe6d8]" />
           </div>
         </div>

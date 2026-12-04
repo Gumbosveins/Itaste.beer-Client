@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Button, Spinner } from './ui'
 import { OrderButton } from './Ordering'
@@ -19,6 +19,22 @@ export function WineSearch({ excludeIds, onAdd, busyId = null }: WineSearchProps
   const [searching, setSearching] = useState(false)
   const [searched, setSearched] = useState(false)
   const [saving, setSaving] = useState<number | null>(null)
+  const [featured, setFeatured] = useState<WineSearchResult[]>([])
+
+  useEffect(() => {
+    let live = true
+    wines
+      .featured()
+      .then((list) => {
+        if (live) {
+          setFeatured(list)
+        }
+      })
+      .catch((error: unknown) => console.warn('Featured wines failed', error))
+    return () => {
+      live = false
+    }
+  }, [])
 
   const search = async (e: FormEvent) => {
     e.preventDefault()
@@ -60,7 +76,13 @@ export function WineSearch({ excludeIds, onAdd, busyId = null }: WineSearchProps
           <span className="sr-only">Search wines</span>
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              if (e.target.value.trim() === '') {
+                setSearched(false)
+                setResults([])
+              }
+            }}
             placeholder="Search wine, winery or region"
             className="w-full bg-transparent text-lg outline-none"
           />
@@ -79,6 +101,18 @@ export function WineSearch({ excludeIds, onAdd, busyId = null }: WineSearchProps
           busyVintageId={saving ?? (busyId !== null ? -busyId : null)}
           onPick={(wine, vintageId) => void add(wine, vintageId)}
         />
+      )}
+      {!searching && !searched && featured.length > 0 && (
+        <section className="space-y-3">
+          <h3 className="px-2 font-serif text-2xl font-semibold">From Rolf Johansen &amp; Co.</h3>
+          <WineResultList
+            results={featured}
+            actionLabel="Add"
+            isDone={(vintageId) => excludeIds.has(wineBeverageId(vintageId))}
+            busyVintageId={saving ?? (busyId !== null ? -busyId : null)}
+            onPick={(wine, vintageId) => void add(wine, vintageId)}
+          />
+        </section>
       )}
     </div>
   )
@@ -112,7 +146,7 @@ export function WineResultList({ results, actionLabel, doneLabel = 'Added', pref
             </div>
             <div className="min-w-0 flex-[1_1_260px] space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${colors}`}>{wine.type}</span>
+                {wine.type && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${colors}`}>{wine.type}</span>}
                 <span>{[wine.region, wine.country].filter(Boolean).join(', ')}</span>
               </div>
               <div>
