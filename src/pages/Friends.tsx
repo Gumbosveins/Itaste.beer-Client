@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { MyListButton } from '../components/MyListButton'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RequireSignIn } from '../components/RequireSignIn'
 import { FindFriends } from '../components/FindFriends'
@@ -8,7 +9,6 @@ import { PersonAvatar } from '../components/PersonAvatar'
 import { Button, Spinner, TopBar } from '../components/ui'
 import { accountApi, refreshAccount, type Account } from '../lib/account'
 import { inviteLink, personName, sendInvite, timeAgo, type Friend, type FriendsInfo, type Person, type WineShare } from '../lib/friends'
-import { toggleMyList, useMyList } from '../lib/myList'
 
 export default function Friends() {
   return <RequireSignIn>{(account) => <FriendsPage account={account} />}</RequireSignIn>
@@ -173,14 +173,6 @@ function FriendsPage({ account }: { account: Account }) {
 }
 
 function ShareCard({ share, onDelete }: { share: WineShare; onDelete: () => void }) {
-  const list = useMyList()
-  const saved = list.some((w) => w.id === share.wine.id && !w.blindRoom)
-  const save = async () => {
-    const ok = await toggleMyList({ id: share.wine.id, name: share.wine.name, maker: share.wine.brewery.name, vintage: share.wine.wine?.vintage ?? null, image: share.wine.lableSM ?? null })
-    if (!ok) {
-      toast.error('Could not save to your list')
-    }
-  }
   return (
     <li className="rounded-3xl border border-line bg-white p-4">
       <div className="flex items-center gap-3 text-sm">
@@ -208,9 +200,7 @@ function ShareCard({ share, onDelete }: { share: WineShare; onDelete: () => void
           <button type="button" onClick={onDelete} className="min-h-11 px-3 text-sm font-semibold text-muted hover:text-ink">Delete</button>
         ) : (
           share.recommend && (
-            <button type="button" onClick={() => void save()} disabled={saved} className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold transition hover:border-muted disabled:opacity-60">
-              {saved ? 'On my list' : 'Add to my list'}
-            </button>
+            <MyListButton wine={{ id: share.wine.id, name: share.wine.name, maker: share.wine.brewery.name, vintage: share.wine.wine?.vintage ?? null, image: share.wine.lableSM ?? null }} />
           )
         )}
       </div>

@@ -123,10 +123,14 @@ function CrateIcon() {
 interface OrderSheetProps {
   by: { beverageId: number } | { offer: Offer }
   onClose: () => void
+  /** Runs after the lines go in the cart, e.g. to save the wine on my list too */
+  onAdded?: (offer: Offer, cases: number) => void
+  /** Says "my list and cart" on the button */
+  listToo?: boolean
 }
 
 /** Pick a format, choose cases and save an order request; the person then emails the supplier */
-export function OrderSheet({ by, onClose }: OrderSheetProps) {
+export function OrderSheet({ by, onClose, onAdded, listToo = false }: OrderSheetProps) {
   const [offers, setOffers] = useState<Offer[] | null>('offer' in by ? [by.offer] : null)
   const [selected, setSelected] = useState<number | null>('offer' in by ? by.offer.id : null)
   const [cases, setCases] = useState(1)
@@ -169,6 +173,7 @@ export function OrderSheet({ by, onClose }: OrderSheetProps) {
     }
     cart.add(offer, cases)
     setAdded({ offer, cases })
+    onAdded?.(offer, cases)
   }
 
   return (
@@ -199,6 +204,7 @@ export function OrderSheet({ by, onClose }: OrderSheetProps) {
               }}
               onCases={setCases}
               onSubmit={submit}
+              listToo={listToo}
             />
           )}
           {added && <CartAdded offer={added.offer} cases={added.cases} onClose={onClose} />}
@@ -215,9 +221,10 @@ interface OrderFormProps {
   onSelect: (id: number) => void
   onCases: (cases: number) => void
   onSubmit: () => void
+  listToo: boolean
 }
 
-function OrderForm({ offers, offer, cases, onSelect, onCases, onSubmit }: OrderFormProps) {
+function OrderForm({ offers, offer, cases, onSelect, onCases, onSubmit, listToo }: OrderFormProps) {
   const total = offer.price * cases
   return (
     <>
@@ -260,7 +267,7 @@ function OrderForm({ offers, offer, cases, onSelect, onCases, onSubmit }: OrderF
         </div>
 
         <Button onClick={onSubmit} className="h-14 rounded-full text-base">
-          Add {cases} {offer.unitsPerCase > 1 ? (cases === 1 ? 'case' : 'cases') : cases === 1 ? formatUnit(offer) : `${formatUnit(offer)}s`} to cart
+          Add {cases} {offer.unitsPerCase > 1 ? (cases === 1 ? 'case' : 'cases') : cases === 1 ? formatUnit(offer) : `${formatUnit(offer)}s`} to {listToo ? 'my list and cart' : 'cart'}
         </Button>
         <p className="text-center text-xs text-muted">
           Nothing is charged. Fill the cart, then send {offer.supplier.name} one order for everything. {inBond(offer) ? 'Prices are in bond, before duty, VAT and shipping.' : `${offer.supplier.name} confirms stock and the final price.`}
