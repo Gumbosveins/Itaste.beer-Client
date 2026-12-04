@@ -93,7 +93,7 @@ export default function WineHome() {
             <img src="/wine/musar.png" alt="Château Musar Rouge" className="bottle h-[300px] w-auto min-w-0 object-contain -translate-y-1.5 sm:h-[370px]" />
             <img src="/wine/tignanello.png" alt="Antinori Tignanello" className="bottle h-[360px] w-auto min-w-0 object-contain sm:h-[440px]" />
             <img src="/wine/domp.png" alt="Dom Pérignon Brut" className="bottle h-[300px] w-auto min-w-0 object-contain -translate-y-1.5 sm:h-[370px]" />
-            <img src="/wine/elisabeth.png" alt="Billecart Salmon Cuvée Elisabeth Salmon Rosé" className="bottle h-[300px] w-auto min-w-0 object-contain -translate-y-1.5 sm:h-[370px]" />
+            <img src="/wine/giodo.png" alt="Giodo Brunello di Montalcino" className="bottle h-[300px] w-auto min-w-0 object-contain -translate-y-1.5 sm:h-[370px]" />
             <div className="absolute inset-x-0 bottom-0 h-14 border-t border-line bg-[#efe6d8]" />
           </div>
         </div>
