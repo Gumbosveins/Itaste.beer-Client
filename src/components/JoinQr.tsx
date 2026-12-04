@@ -16,8 +16,8 @@ interface JoinQrProps {
 }
 
 const THEME = isWine
-  ? { dot: '#1a0a10', eye: '#6e1f30', logo: '/wine/favicon.svg', roundLogo: false }
-  : { dot: '#0d1712', eye: '#e91e63', logo: '/icon-512.png', roundLogo: true }
+  ? { dot: '#1a0a10', eye: '#6e1f30', logo: '/wine/favicon.svg' }
+  : { dot: '#0d1712', eye: '#1f5f3e', logo: '/beer/qrbadge.svg' }
 
 /** Quiet zone around the code, in modules */
 const PAD = 2
@@ -67,22 +67,7 @@ export function JoinQr({ roomCode, pin, className, logo = true }: JoinQrProps) {
         </g>
       ))}
       {logo && hole.size > 0 && (
-        <>
-          {THEME.roundLogo && (
-            <clipPath id={`qrLogo${roomCode}`}>
-              <circle cx={hole.start + hole.size / 2} cy={hole.start + hole.size / 2} r={hole.size / 2 - 0.4} />
-            </clipPath>
-          )}
-          <image
-            href={THEME.logo}
-            x={hole.start}
-            y={hole.start}
-            width={hole.size}
-            height={hole.size}
-            preserveAspectRatio="xMidYMid meet"
-            clipPath={THEME.roundLogo ? `url(#qrLogo${roomCode})` : undefined}
-          />
-        </>
+        <image href={THEME.logo} x={hole.start} y={hole.start} width={hole.size} height={hole.size} preserveAspectRatio="xMidYMid meet" />
       )}
     </svg>
   )
